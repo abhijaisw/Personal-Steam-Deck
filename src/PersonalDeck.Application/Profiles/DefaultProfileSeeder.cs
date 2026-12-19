@@ -96,7 +96,18 @@ public sealed class DefaultProfileSeeder
             new("api.swagger", "API Swagger", ActionKind.RunAllowlistedScript, @"C:\PersonalDeck\Scripts\api-swagger.ps1", IsEnabled: false),
             new("api.dashboard", "API Dashboard", ActionKind.RunAllowlistedScript, @"C:\PersonalDeck\Scripts\api-dashboard.ps1", IsEnabled: false),
 
-            // 7. Windows Controls
+            // 7. Chrome: open your tabs, then switch with Chrome's own shortcuts (Chrome must be the focused window)
+            new("chrome.open", "Open Chrome Tabs", ActionKind.RunAllowlistedScript, @"C:\PersonalDeck\Scripts\chrome-open.ps1", IsEnabled: false),
+            new("chrome.prev", "Previous Tab", ActionKind.KeyboardShortcut, "Ctrl+Shift+Tab"),
+            new("chrome.next", "Next Tab", ActionKind.KeyboardShortcut, "Ctrl+Tab"),
+            new("chrome.tab1", "Tab 1", ActionKind.KeyboardShortcut, "Ctrl+1"),
+            new("chrome.tab2", "Tab 2", ActionKind.KeyboardShortcut, "Ctrl+2"),
+            new("chrome.tab3", "Tab 3", ActionKind.KeyboardShortcut, "Ctrl+3"),
+            new("chrome.newtab", "New Tab", ActionKind.KeyboardShortcut, "Ctrl+T"),
+            new("chrome.closetab", "Close Tab", ActionKind.KeyboardShortcut, "Ctrl+W"),
+            new("chrome.reopen", "Reopen Closed Tab", ActionKind.KeyboardShortcut, "Ctrl+Shift+T"),
+
+            // 8. Windows Controls
             new("win.screenshot", "Screenshot", ActionKind.SystemControl, nameof(SystemControlKind.ScreenshotRegion)),
             new("win.vol.up", "Volume Up", ActionKind.SystemControl, nameof(SystemControlKind.VolumeUp)),
             new("win.vol.down", "Volume Down", ActionKind.SystemControl, nameof(SystemControlKind.VolumeDown)),
@@ -153,7 +164,18 @@ public sealed class DefaultProfileSeeder
                 Btn("api2", 0, 1, "Swagger", "#16A34A", "api.swagger", "code"),
                 Btn("api3", 0, 2, "Dashboard", "#0284C7", "api.dashboard", "monitor")),
 
-            CreateProfile("windows", "Windows Controls", "Volume, media & system", 6, now,
+            CreateProfile("chrome", "Chrome", "Open your tabs & switch between them", 6, now,
+                Btn("c1", 0, 0, "Open Tabs", "#16A34A", "chrome.open", "globe"),
+                Btn("c2", 0, 1, "Prev Tab", "#1E293B", "chrome.prev", "previous"),
+                Btn("c3", 0, 2, "Next Tab", "#1E293B", "chrome.next", "next"),
+                Btn("c4", 1, 0, "Tab 1", "#0284C7", "chrome.tab1", "star"),
+                Btn("c5", 1, 1, "Tab 2", "#0284C7", "chrome.tab2", "star"),
+                Btn("c6", 1, 2, "Tab 3", "#0284C7", "chrome.tab3", "star"),
+                Btn("c7", 2, 0, "New Tab", "#4F46E5", "chrome.newtab", "launch"),
+                Btn("c8", 2, 1, "Close Tab", "#DC2626", "chrome.closetab", "stop"),
+                Btn("c9", 2, 2, "Reopen", "#D97706", "chrome.reopen", "refresh")),
+
+            CreateProfile("windows", "Windows Controls", "Volume, media & system", 7, now,
                 Btn("w1", 0, 0, "Screenshot", "#0284C7", "win.screenshot", "camera"),
                 Btn("w2", 0, 1, "Vol +", "#1E293B", "win.vol.up", "volume"),
                 Btn("w3", 0, 2, "Vol -", "#1E293B", "win.vol.down", "volume"),

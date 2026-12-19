@@ -37,7 +37,7 @@ internal sealed class InMemoryProfileRepository : IProfileRepository
 public sealed class DefaultProfileSeederTests
 {
     [Fact]
-    public async Task SeedAsync_SeedsAll7ProfilesIdempotently_WithoutOverwritingCustomizations()
+    public async Task SeedAsync_SeedsAll8ProfilesIdempotently_WithoutOverwritingCustomizations()
     {
         var profiles = new InMemoryProfileRepository();
         var actions = new InMemoryActionRepository();
@@ -47,16 +47,17 @@ public sealed class DefaultProfileSeederTests
         var seeder = new DefaultProfileSeeder(profiles, actions, allowlist, clock);
 
         var firstCount = await seeder.SeedAsync();
-        Assert.Equal(7, firstCount);
+        Assert.Equal(8, firstCount);
 
         var allProfiles = await profiles.GetAllAsync();
-        Assert.Equal(7, allProfiles.Count);
+        Assert.Equal(8, allProfiles.Count);
         Assert.Contains(allProfiles, p => p.Name == "Microsoft Teams");
         Assert.Contains(allProfiles, p => p.Name == "Development");
         Assert.Contains(allProfiles, p => p.Name == "Git / GitHub");
         Assert.Contains(allProfiles, p => p.Name == "Docker");
         Assert.Contains(allProfiles, p => p.Name == "My Project");
         Assert.Contains(allProfiles, p => p.Name == "Web API");
+        Assert.Contains(allProfiles, p => p.Name == "Chrome");
         Assert.Contains(allProfiles, p => p.Name == "Windows Controls");
 
         // Customize Microsoft Teams profile
@@ -72,7 +73,7 @@ public sealed class DefaultProfileSeederTests
 
         // Explicit reset restores default
         var resetCount = await seeder.SeedAsync(resetExisting: true);
-        Assert.Equal(7, resetCount);
+        Assert.Equal(8, resetCount);
         var teamsReset = await profiles.GetByIdAsync("teams");
         Assert.Equal("Microsoft Teams", teamsReset!.Name);
     }
