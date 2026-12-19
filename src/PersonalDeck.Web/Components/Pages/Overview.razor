@@ -1,0 +1,54 @@
+@page "/"
+@inject DashboardService Dashboard
+
+<div class="pd-header">
+    <div>
+        <h1 style="margin:0">System Overview</h1>
+        <span style="color:var(--text-muted)">
+            @(_overview is null ? "Loading..." : $"{_overview.HostName} ({(_overview.IsEmbeddedDesktopAgent ? "Embedded Desktop Agent" : "Standalone Server")}) — Port {_overview.Port}")
+        </span>
+    </div>
+    <button type="button" class="pd-btn" @onclick="LoadAsync">Refresh</button>
+</div>
+
+@if (_overview is not null)
+{
+    <div class="pd-grid-4">
+        <div class="pd-card">
+            <div class="pd-stat-label">Connected Devices</div>
+            <div class="pd-stat-value">@_overview.ConnectedDeviceCount</div>
+            <div style="color:var(--text-muted);font-size:0.85rem">@_overview.PairedDeviceCount paired total</div>
+        </div>
+        <div class="pd-card">
+            <div class="pd-stat-label">Profiles &amp; Buttons</div>
+            <div class="pd-stat-value">@_overview.ProfileCount / @_overview.TotalButtonCount</div>
+            <div style="color:var(--text-muted);font-size:0.85rem">@_overview.ActionCount approved actions</div>
+        </div>
+        <div class="pd-card">
+            <div class="pd-stat-label">Config Version</div>
+            <div class="pd-stat-value">v@_overview.ConfigVersion</div>
+            <div style="color:var(--text-muted);font-size:0.8rem;word-break:break-all">ETag: @(string.IsNullOrEmpty(_overview.ConfigETag) ? "none" : _overview.ConfigETag[..Math.Min(12, _overview.ConfigETag.Length)])</div>
+        </div>
+        <div class="pd-card">
+            <div class="pd-stat-label">Action Latency (P50 / P95)</div>
+            <div class="pd-stat-value">@_overview.Latency.CompletionP50Ms.ToString("F1") / @_overview.Latency.CompletionP95Ms.ToString("F1") ms</div>
+            <div style="color:var(--text-muted);font-size:0.85rem">@_overview.Latency.SampleCount sample(s)</div>
+        </div>
+    </div>
+
+    <div class="pd-card">
+        <h2 style="margin-top:0">Agent Health &amp; Architecture</h2>
+        <p style="color:var(--text-muted);margin-bottom:0">
+            Dashboard management runs independently of the real-time SignalR button execution path.
+            Android devices communicate directly with the selected Windows Agent on <code>/hubs/deck</code>.
+        </p>
+    </div>
+}
+
+@code {
+    private DashboardOverview? _overview;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => _overview = await Dashboard.GetOverviewAsync();
+}

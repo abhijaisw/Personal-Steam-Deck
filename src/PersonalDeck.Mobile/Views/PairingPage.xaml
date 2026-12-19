@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.MAUI.Controls"
+             xmlns:vm="clr-namespace:PersonalDeck.Mobile.ViewModels"
+             x:Class="PersonalDeck.Mobile.Views.PairingPage"
+             x:DataType="vm:PairingViewModel"
+             Title="Pair Laptop">
+    <ScrollView>
+        <VerticalStackLayout Padding="12" Spacing="14">
+            <!-- The app has no top bar, so this page carries its own way back. -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <Button Text="‹ Back" Clicked="OnBackClicked" Style="{StaticResource SecondaryButton}" />
+                <Label Grid.Column="1" Text="Pair a laptop" Style="{StaticResource Title}" VerticalOptions="Center" />
+            </Grid>
+            <Label Text="Scan the QR code from the PersonalDeck tray menu on your laptop (right-click the tray icon, then 'Pair Android Phone')."
+                   Style="{StaticResource Muted}" />
+            <Border Style="{StaticResource Card}"
+                    Padding="0"
+                    HeightRequest="280"
+                    BackgroundColor="Black">
+                <zxing:CameraBarcodeReaderView x:Name="BarcodeView"
+                                               BarcodesDetected="OnBarcodesDetected"
+                                               IsDetecting="True" />
+            </Border>
+
+            <Label Text="{Binding StatusMessage}" FontAttributes="Bold" />
+
+            <!-- Confirmation Card -->
+            <Border IsVisible="{Binding HasPendingConfirmation}"
+                    Style="{StaticResource Card}"
+                    Stroke="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDarkTheme}}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{Binding ConfirmationSummary}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Text="Confirm &amp; Pair" Command="{Binding ConfirmPairCommand}" />
+                        <Button Grid.Column="1" Text="Cancel" Command="{Binding CancelPairCommand}" Style="{StaticResource SecondaryButton}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Manual QR JSON fallback -->
+            <Label Text="CAN'T SCAN? PASTE THE PAIRING TEXT" Style="{StaticResource SectionTitle}" Margin="0,8,0,0" />
+            <Editor Text="{Binding ManualQrJson}"
+                    Placeholder="Paste the pairing text here…"
+                    HeightRequest="90" />
+            <Button Text="Use pasted text"
+                    Command="{Binding ParseManualCommand}"
+                    Style="{StaticResource SecondaryButton}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

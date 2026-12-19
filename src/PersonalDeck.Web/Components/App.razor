@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="manifest" href="_content/PersonalDeck.Web/manifest.json" />
+    <link rel="stylesheet" href="_content/PersonalDeck.Web/css/deck-theme.css" />
+    <link rel="icon" type="image/png" href="_content/PersonalDeck.Web/favicon.png" />
+    <HeadOutlet @rendermode="InteractiveServer" />
+    <title>PersonalDeck Dashboard</title>
+</head>
+
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <script src="_framework/blazor.web.js"></script>
+    <script>
+        window.personalDeckTheme = {
+            toggle: function () {
+                const root = document.documentElement;
+                const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+                root.setAttribute('data-theme', next);
+                return next;
+            }
+        };
+    </script>
+</body>
+
+</html>

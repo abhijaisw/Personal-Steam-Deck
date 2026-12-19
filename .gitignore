@@ -1,0 +1,61 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+*.binlog
+*.log
+logs/
+
+# IDE and per-user settings
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+*.pubxml.user
+
+# Tests and coverage
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage*/
+
+# Android / MAUI packages and signing keys
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+
+# Local runtime data and secrets (the agent keeps these in %LOCALAPPDATA%\PersonalDeck,
+# but never commit copies of them)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.pfx
+*.pfx.dpapi
+*.p12
+*.key
+*.pem
+host.id
+remote-control.enabled
+.env
+.env.*
+appsettings.Local.json
+appsettings.*.Local.json
+secrets.json
+
+# Tooling
+node_modules/
+.claude/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

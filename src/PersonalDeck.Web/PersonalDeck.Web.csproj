@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PersonalDeck.Core\PersonalDeck.Core.csproj" />
+    <ProjectReference Include="..\PersonalDeck.Contracts\PersonalDeck.Contracts.csproj" />
+    <ProjectReference Include="..\PersonalDeck.Application\PersonalDeck.Application.csproj" />
+    <ProjectReference Include="..\PersonalDeck.Infrastructure\PersonalDeck.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

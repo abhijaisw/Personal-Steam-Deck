@@ -1,0 +1,315 @@
+@page "/designer"
+@inject DashboardService Dashboard
+
+<div class="pd-header">
+    <div>
+        <h1 style="margin:0">Visual Deck Designer</h1>
+        <span style="color:var(--text-muted)">Drag buttons between cells, configure actions, and preview mobile layout</span>
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button type="button" class="pd-btn" @onclick="CreateNewProfileAsync">+ New Profile</button>
+        @if (_selectedProfile is not null)
+        {
+            <button type="button" class="pd-btn pd-btn-primary" @onclick="SaveCurrentProfileAsync">Save Profile</button>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(_statusMessage))
+{
+    <div class="pd-alert pd-alert-ok">@_statusMessage</div>
+}
+
+<div class="pd-card" style="margin-bottom:1.25rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:end">
+    <div style="min-width:220px">
+        <label class="pd-stat-label" for="profileSelect">Profile</label>
+        <select id="profileSelect" class="pd-select" @onchange="OnProfileChanged">
+            @foreach (var p in _profiles)
+            {
+                <option value="@p.ProfileId" selected="@(_selectedProfile?.ProfileId == p.ProfileId)">@p.Name</option>
+            }
+        </select>
+    </div>
+    @if (_selectedProfile is not null)
+    {
+        <div style="width:90px">
+            <label class="pd-stat-label" for="rowsInput">Rows</label>
+            <input id="rowsInput" type="number" min="1" max="12" class="pd-input" @bind="_editRows" />
+        </div>
+        <div style="width:90px">
+            <label class="pd-stat-label" for="colsInput">Cols</label>
+            <input id="colsInput" type="number" min="1" max="12" class="pd-input" @bind="_editCols" />
+        </div>
+        <div style="min-width:180px">
+            <label class="pd-stat-label" for="folderSelect">View Level</label>
+            <select id="folderSelect" class="pd-select" @bind="_activeFolderId">
+                <option value="">Root Grid</option>
+                @foreach (var f in _selectedProfile.Folders)
+                {
+                    <option value="@f.FolderId">Folder: @f.Name</option>
+                }
+            </select>
+        </div>
+        <button type="button" class="pd-btn" @onclick="AddFolder">+ Add Folder</button>
+    }
+</div>
+
+@if (_selectedProfile is not null)
+{
+    <div class="pd-designer-layout">
+        <!-- Drag-and-Drop Grid -->
+        <div class="pd-card">
+            <h2 style="margin-top:0">Grid Editor (Drag &amp; Drop)</h2>
+            <div class="pd-deck-grid" style="grid-template-columns: repeat(@_editCols, minmax(0, 1fr));">
+                @for (int r = 0; r < _editRows; r++)
+                {
+                    @for (int c = 0; c < _editCols; c++)
+                    {
+                        var row = r;
+                        var col = c;
+                        var btn = GetButtonAt(row, col);
+                        var isSelected = btn is not null && btn.ButtonId == _selectedButton?.ButtonId;
+                        <div class="pd-deck-cell @(isSelected ? "selected" : "")"
+                             style="@(btn is null ? "" : $"background:{btn.Style.BackgroundHex};color:{btn.Style.ForegroundHex};border-style:solid;")"
+                             draggable="@(btn is not null ? "true" : "false")"
+                             @ondragstart="() => OnDragStart(row, col)"
+                             @ondragover:preventDefault="true"
+                             @ondrop="() => OnDrop(row, col)"
+                             @onclick="() => SelectOrCreateCell(row, col)">
+                            @(btn?.Label ?? $"+ ({row},{col})")
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+        <!-- Button Inspector -->
+        <div class="pd-card">
+            <h2 style="margin-top:0">Button Inspector</h2>
+            @if (_selectedButton is null)
+            {
+                <p style="color:var(--text-muted)">Click any cell on the left to edit or create a button.</p>
+            }
+            else
+            {
+                <div style="display:flex;flex-direction:column;gap:0.75rem">
+                    <div>
+                        <label class="pd-stat-label">Label</label>
+                        <input class="pd-input" @bind="_btnLabel" />
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+                        <div>
+                            <label class="pd-stat-label">Background</label>
+                            <input type="color" class="pd-input" @bind="_btnBg" style="height:38px" />
+                        </div>
+                        <div>
+                            <label class="pd-stat-label">Text Color</label>
+                            <input type="color" class="pd-input" @bind="_btnFg" style="height:38px" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="pd-stat-label">Approved Action</label>
+                        <select class="pd-select" @bind="_btnActionId">
+                            <option value="">-- None --</option>
+                            @foreach (var a in _approvedActions)
+                            {
+                                <option value="@a.ActionId">@a.DisplayName (@a.ActionId)</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="pd-stat-label">Or Open Folder</label>
+                        <select class="pd-select" @bind="_btnFolderId">
+                            <option value="">-- None --</option>
+                            @foreach (var f in _selectedProfile.Folders)
+                            {
+                                <option value="@f.FolderId">@f.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:0.5rem">
+                        <button type="button" class="pd-btn pd-btn-primary" @onclick="ApplyButtonEdits">Apply Cell</button>
+                        <button type="button" class="pd-btn pd-btn-danger" @onclick="RemoveSelectedButton">Clear Cell</button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Mobile Layout Preview -->
+        <div class="pd-phone-frame" aria-label="Mobile layout preview">
+            <div style="font-size:0.75rem;color:#94a3b8;margin-bottom:0.65rem;display:flex;justify-content:space-between">
+                <span>Mobile Preview</span>
+                <span>@_selectedProfile.Name</span>
+            </div>
+            <div class="pd-deck-grid" style="grid-template-columns: repeat(@_editCols, minmax(0, 1fr));gap:0.4rem">
+                @for (int r = 0; r < _editRows; r++)
+                {
+                    @for (int c = 0; c < _editCols; c++)
+                    {
+                        var btn = GetButtonAt(r, c);
+                        <div style="min-height:54px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:600;padding:4px;text-align:center;background:@(btn?.Style.BackgroundHex ?? "#0f172a");color:@(btn?.Style.ForegroundHex ?? "#475569");border:1px solid #334155;">
+                            @(btn?.Label ?? "")
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<DeckProfile> _profiles = [];
+    private List<DeckAction> _approvedActions = [];
+    private DeckProfile? _selectedProfile;
+    private string _activeFolderId = string.Empty;
+    private int _editRows = 4;
+    private int _editCols = 3;
+    private DeckButton? _selectedButton;
+    private (int Row, int Col)? _dragSource;
+    private string _statusMessage = string.Empty;
+
+    private string _btnLabel = string.Empty;
+    private string _btnBg = "#1e293b";
+    private string _btnFg = "#f8fafc";
+    private string _btnActionId = string.Empty;
+    private string _btnFolderId = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _profiles = (await Dashboard.GetProfilesAsync()).ToList();
+        var (actions, _) = await Dashboard.GetActionsAndAllowlistAsync();
+        _approvedActions = actions.ToList();
+        SelectProfile(_profiles.FirstOrDefault());
+    }
+
+    private void OnProfileChanged(ChangeEventArgs e)
+    {
+        var id = e.Value?.ToString();
+        SelectProfile(_profiles.FirstOrDefault(p => p.ProfileId == id));
+    }
+
+    private void SelectProfile(DeckProfile? profile)
+    {
+        _selectedProfile = profile;
+        _activeFolderId = string.Empty;
+        _selectedButton = null;
+        if (profile is not null)
+        {
+            _editRows = profile.Grid.Rows;
+            _editCols = profile.Grid.Columns;
+        }
+    }
+
+    private async Task CreateNewProfileAsync()
+    {
+        var id = $"profile-{Guid.NewGuid().ToString("N")[..6]}";
+        var profile = new DeckProfile(id, $"Profile {_profiles.Count + 1}", null, GridLayout.Default, [], [], _profiles.Count, 0, DateTimeOffset.UtcNow, string.Empty);
+        await Dashboard.SaveProfileAsync(profile);
+        _profiles = (await Dashboard.GetProfilesAsync()).ToList();
+        SelectProfile(_profiles.FirstOrDefault(p => p.ProfileId == id));
+        _statusMessage = $"Created profile '{profile.Name}'.";
+    }
+
+    private async Task SaveCurrentProfileAsync()
+    {
+        if (_selectedProfile is null) return;
+        var updated = _selectedProfile with { Grid = new GridLayout(Math.Clamp(_editRows, 1, 12), Math.Clamp(_editCols, 1, 12)) };
+        await Dashboard.SaveProfileAsync(updated);
+        _profiles = (await Dashboard.GetProfilesAsync()).ToList();
+        _selectedProfile = _profiles.FirstOrDefault(p => p.ProfileId == updated.ProfileId);
+        _statusMessage = $"Saved '{updated.Name}'.";
+    }
+
+    private void AddFolder()
+    {
+        if (_selectedProfile is null) return;
+        var folderId = $"fld-{Guid.NewGuid().ToString("N")[..6]}";
+        var folder = new DeckFolder(folderId, $"Folder {_selectedProfile.Folders.Count + 1}", null, null, []);
+        _selectedProfile = _selectedProfile with { Folders = [.. _selectedProfile.Folders, folder] };
+    }
+
+    private IReadOnlyList<DeckButton> CurrentButtons =>
+        string.IsNullOrEmpty(_activeFolderId)
+            ? (_selectedProfile?.RootButtons ?? [])
+            : (_selectedProfile?.Folders.FirstOrDefault(f => f.FolderId == _activeFolderId)?.Buttons ?? []);
+
+    private void UpdateCurrentButtons(IReadOnlyList<DeckButton> buttons)
+    {
+        if (_selectedProfile is null) return;
+        if (string.IsNullOrEmpty(_activeFolderId))
+        {
+            _selectedProfile = _selectedProfile with { RootButtons = buttons };
+        }
+        else
+        {
+            var folders = _selectedProfile.Folders
+                .Select(f => f.FolderId == _activeFolderId ? f with { Buttons = buttons } : f)
+                .ToArray();
+            _selectedProfile = _selectedProfile with { Folders = folders };
+        }
+    }
+
+    private DeckButton? GetButtonAt(int row, int col)
+        => CurrentButtons.FirstOrDefault(b => b.Row == row && b.Column == col);
+
+    private void SelectOrCreateCell(int row, int col)
+    {
+        var existing = GetButtonAt(row, col);
+        if (existing is null)
+        {
+            existing = new DeckButton(Guid.NewGuid().ToString("N")[..8], row, col, "New Button", new ButtonStyle());
+            UpdateCurrentButtons([.. CurrentButtons, existing]);
+        }
+
+        _selectedButton = existing;
+        _btnLabel = existing.Label;
+        _btnBg = existing.Style.BackgroundHex;
+        _btnFg = existing.Style.ForegroundHex;
+        _btnActionId = existing.ActionId ?? string.Empty;
+        _btnFolderId = existing.TargetFolderId ?? string.Empty;
+    }
+
+    private void ApplyButtonEdits()
+    {
+        if (_selectedButton is null) return;
+        var updated = _selectedButton with
+        {
+            Label = string.IsNullOrWhiteSpace(_btnLabel) ? "Button" : _btnLabel.Trim(),
+            Style = _selectedButton.Style with { BackgroundHex = _btnBg, ForegroundHex = _btnFg },
+            ActionId = string.IsNullOrWhiteSpace(_btnActionId) ? null : _btnActionId,
+            TargetFolderId = string.IsNullOrWhiteSpace(_btnFolderId) ? null : _btnFolderId
+        };
+        UpdateCurrentButtons(CurrentButtons.Select(b => b.ButtonId == updated.ButtonId ? updated : b).ToArray());
+        _selectedButton = updated;
+    }
+
+    private void RemoveSelectedButton()
+    {
+        if (_selectedButton is null) return;
+        UpdateCurrentButtons(CurrentButtons.Where(b => b.ButtonId != _selectedButton.ButtonId).ToArray());
+        _selectedButton = null;
+    }
+
+    private void OnDragStart(int row, int col) => _dragSource = (row, col);
+
+    private void OnDrop(int targetRow, int targetCol)
+    {
+        if (_dragSource is null) return;
+        var (srcRow, srcCol) = _dragSource.Value;
+        _dragSource = null;
+        if (srcRow == targetRow && srcCol == targetCol) return;
+
+        var srcBtn = GetButtonAt(srcRow, srcCol);
+        if (srcBtn is null) return;
+        var dstBtn = GetButtonAt(targetRow, targetCol);
+
+        var updated = CurrentButtons.Select(b =>
+        {
+            if (b.ButtonId == srcBtn.ButtonId) return b with { Row = targetRow, Column = targetCol };
+            if (dstBtn is not null && b.ButtonId == dstBtn.ButtonId) return b with { Row = srcRow, Column = srcCol };
+            return b;
+        }).ToArray();
+
+        UpdateCurrentButtons(updated);
+    }
+}

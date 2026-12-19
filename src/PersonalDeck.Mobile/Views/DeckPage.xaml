@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:ResponsivePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                      xmlns:views="clr-namespace:PersonalDeck.Mobile.Views"
+                      xmlns:vm="clr-namespace:PersonalDeck.Mobile.ViewModels"
+                      xmlns:entities="clr-namespace:PersonalDeck.Core.Entities;assembly=PersonalDeck.Core"
+                      x:Class="PersonalDeck.Mobile.Views.DeckPage"
+                      x:DataType="vm:DeckViewModel"
+                      Title="Deck">
+    <ContentPage.Resources>
+        <views:SameItemConverter x:Key="SameItem" />
+        <!-- The highlight follows ActiveProfile, so it is right on launch and after turning the phone. -->
+        <DataTemplate x:Key="ProfileChip" x:DataType="entities:DeckProfile">
+            <Border Style="{StaticResource Chip}" Padding="14,8" MinimumHeightRequest="40"
+                    SemanticProperties.Description="{Binding Name, StringFormat='{0} profile'}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SelectProfileCommand, Source={RelativeSource AncestorType={x:Type vm:DeckViewModel}}, x:DataType=vm:DeckViewModel}"
+                                          CommandParameter="{Binding .}" />
+                </Border.GestureRecognizers>
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Value="True">
+                        <DataTrigger.Binding>
+                    <MultiBinding Converter="{StaticResource SameItem}">
+                        <Binding Path="." />
+                        <Binding Path="ActiveProfile" Source="{RelativeSource AncestorType={x:Type vm:DeckViewModel}}" x:DataType="vm:DeckViewModel" />
+                    </MultiBinding>
+                        </DataTrigger.Binding>
+                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDarkTheme}}" />
+                        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDarkTheme}}" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <Label Text="{Binding Name}"
+                       FontSize="14"
+                       FontAttributes="Bold"
+                       LineBreakMode="TailTruncation"
+                       VerticalOptions="Center">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Value="True">
+                            <DataTrigger.Binding>
+                    <MultiBinding Converter="{StaticResource SameItem}">
+                        <Binding Path="." />
+                        <Binding Path="ActiveProfile" Source="{RelativeSource AncestorType={x:Type vm:DeckViewModel}}" x:DataType="vm:DeckViewModel" />
+                    </MultiBinding>
+                            </DataTrigger.Binding>
+                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnPrimaryLight}, Dark={StaticResource OnPrimaryDark}}" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+            </Border>
+        </DataTemplate>
+    </ContentPage.Resources>
+
+    <!-- Tall: controls on top, tiles below. Wide: controls in a side column, tiles fill the rest (see ApplyLayout). -->
+    <Grid x:Name="Root" Padding="12" RowSpacing="10" ColumnSpacing="16">
+
+        <Grid x:Name="Side" RowSpacing="10">
+            <!-- Laptop and connection -->
+            <Grid x:Name="Header" ColumnSpacing="10" RowSpacing="4">
+                <Picker x:Name="HostPicker"
+                        Title="Select laptop"
+                        ItemsSource="{Binding Hosts}"
+                        ItemDisplayBinding="{Binding HostName}"
+                        SelectedItem="{Binding ActiveHost, Mode=TwoWay}"
+                        SemanticProperties.Description="Laptop to control" />
+                <VerticalStackLayout x:Name="StatusStack" Spacing="2" VerticalOptions="Center">
+                    <Border BackgroundColor="{Binding ConnectionColor}"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="10,4"
+                            HorizontalOptions="Start">
+                        <Label Text="{Binding ConnectionBadge}" TextColor="White" FontSize="12" FontAttributes="Bold" />
+                    </Border>
+                    <Label Text="{Binding LatencySummary}" Style="{StaticResource Muted}" FontSize="12" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <!-- Profiles: a row when tall, a column when wide (swapping one list's layout at runtime is unreliable). -->
+            <CollectionView x:Name="ProfileRow"
+                            ItemsSource="{Binding Profiles}"
+                            ItemTemplate="{StaticResource ProfileChip}"
+                            HeightRequest="44">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+            </CollectionView>
+            <CollectionView x:Name="ProfileColumn"
+                            ItemsSource="{Binding Profiles}"
+                            ItemTemplate="{StaticResource ProfileChip}"
+                            IsVisible="False">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+            </CollectionView>
+
+            <!-- Inside a folder -->
+            <Grid x:Name="Breadcrumb"
+                  ColumnDefinitions="Auto,*"
+                  ColumnSpacing="8"
+                  IsVisible="{Binding IsInFolder}">
+                <Button Text="‹ Back"
+                        Command="{Binding NavigateBackCommand}"
+                        Style="{StaticResource SecondaryButton}"
+                        SemanticProperties.Description="Back to the parent folder" />
+                <Label Grid.Column="1"
+                       Text="{Binding FolderBreadcrumb}"
+                       FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDarkTheme}}"
+                       LineBreakMode="TailTruncation"
+                       VerticalOptions="Center" />
+            </Grid>
+        </Grid>
+
+        <!-- Tiles: sized in code so they stay close to square in both orientations -->
+        <Grid x:Name="DeckArea" SizeChanged="OnDeckAreaSizeChanged">
+            <Grid x:Name="DeckGrid" RowSpacing="10" ColumnSpacing="10" HorizontalOptions="Center" />
+            <Label x:Name="EmptyLabel"
+                   Text="No buttons here yet. Pair a laptop in the Laptops tab, then pick a profile."
+                   Style="{StaticResource Muted}"
+                   HorizontalTextAlignment="Center"
+                   VerticalOptions="Center"
+                   Margin="24"
+                   IsVisible="False" />
+        </Grid>
+    </Grid>
+</views:ResponsivePage>

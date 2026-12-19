@@ -1,0 +1,15 @@
+{
+  "name": "PersonalDeck Dashboard",
+  "short_name": "PersonalDeck",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "_content/PersonalDeck.Web/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    }
+  ]
+}

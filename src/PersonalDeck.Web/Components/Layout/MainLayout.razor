@@ -1,0 +1,27 @@
+@inherits LayoutComponentBase
+@inject IJSRuntime JS
+
+<div class="pd-shell">
+    <aside class="pd-sidebar" aria-label="Primary Navigation">
+        <div class="pd-brand">PersonalDeck</div>
+        <NavMenu />
+        <div style="margin-top: auto;">
+            <button type="button" class="pd-btn" style="width:100%" @onclick="ToggleThemeAsync" aria-label="Toggle light or dark theme">
+                Theme: @_themeLabel
+            </button>
+        </div>
+    </aside>
+    <main class="pd-main">
+        @Body
+    </main>
+</div>
+
+@code {
+    private string _themeLabel = "Dark";
+
+    private async Task ToggleThemeAsync()
+    {
+        var next = await JS.InvokeAsync<string>("personalDeckTheme.toggle");
+        _themeLabel = next == "light" ? "Light" : "Dark";
+    }
+}

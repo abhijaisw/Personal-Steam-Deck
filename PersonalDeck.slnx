@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PersonalDeck.Application/PersonalDeck.Application.csproj" />
+    <Project Path="src/PersonalDeck.Contracts/PersonalDeck.Contracts.csproj" />
+    <Project Path="src/PersonalDeck.Core/PersonalDeck.Core.csproj" />
+    <Project Path="src/PersonalDeck.Desktop/PersonalDeck.Desktop.csproj" />
+    <Project Path="src/PersonalDeck.Infrastructure/PersonalDeck.Infrastructure.csproj" />
+    <Project Path="src/PersonalDeck.Mobile/PersonalDeck.Mobile.csproj" />
+    <Project Path="src/PersonalDeck.Server/PersonalDeck.Server.csproj" />
+    <Project Path="src/PersonalDeck.Web/PersonalDeck.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PersonalDeck.Application.Tests/PersonalDeck.Application.Tests.csproj" />
+    <Project Path="tests/PersonalDeck.Core.Tests/PersonalDeck.Core.Tests.csproj" />
+    <Project Path="tests/PersonalDeck.Desktop.IntegrationTests/PersonalDeck.Desktop.IntegrationTests.csproj" />
+    <Project Path="tests/PersonalDeck.Infrastructure.Tests/PersonalDeck.Infrastructure.Tests.csproj" />
+    <Project Path="tests/PersonalDeck.Mobile.Tests/PersonalDeck.Mobile.Tests.csproj" />
+  </Folder>
+</Solution>

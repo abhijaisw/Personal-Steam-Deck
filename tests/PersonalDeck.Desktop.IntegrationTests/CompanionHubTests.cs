@@ -1,0 +1,129 @@
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using PersonalDeck.Application.Pairing;
+using PersonalDeck.Contracts.Hubs;
+using PersonalDeck.Contracts.Messages;
+using PersonalDeck.Contracts.Pairing;
+using PersonalDeck.Core.Enums;
+using PersonalDeck.Core.ValueObjects;
+using PersonalDeck.Desktop.Companion;
+using PersonalDeck.Desktop.Configuration;
+using PersonalDeck.Desktop.Security;
+
+namespace PersonalDeck.Desktop.IntegrationTests;
+
+public sealed class CompanionHubTests : IClassFixture<DesktopHostFactory>
+{
+    private readonly DesktopHostFactory _factory;
+
+    public CompanionHubTests(DesktopHostFactory factory) => _factory = factory;
+
+    private RemoteControlGate Gate => _factory.Services.GetRequiredService<RemoteControlGate>();
+
+    [Fact]
+    public async Task RemoteControlOff_RefusesControlButAllowsMonitorAndMedia()
+    {
+        Gate.IsEnabled = false;
+        await using var hub = await ConnectAsync("companion-off");
+        _factory.Pc.Calls.Clear();
+
+        Assert.False(await hub.InvokeAsync<bool>(nameof(IPersonalDeckHub.IsRemoteControlEnabledAsync)));
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync(nameof(IPersonalDeckHub.MovePointerAsync), 5, 5));
+        Assert.Contains("Remote control is off", refused.Message);
+        await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync(nameof(IPersonalDeckHub.TypeTextAsync), "hi"));
+        await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync(nameof(IPersonalDeckHub.PowerAsync), PowerAction.Shutdown));
+        await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<string?>(nameof(IPersonalDeckHub.GetClipboardAsync)));
+        Assert.Empty(_factory.Pc.Calls);
+
+        var stats = await hub.InvokeAsync<SystemStatsDto>(nameof(IPersonalDeckHub.GetSystemStatsAsync));
+        Assert.Equal(12.5, stats.CpuPercent);
+        Assert.Equal("devenv", Assert.Single(stats.TopProcesses).Name);
+
+        var media = await hub.InvokeAsync<MediaStateDto>(nameof(IPersonalDeckHub.GetMediaStateAsync));
+        Assert.Equal("Song", media.Title);
+
+        await hub.InvokeAsync(nameof(IPersonalDeckHub.SetVolumeAsync), 150);
+        await hub.InvokeAsync(nameof(IPersonalDeckHub.SendMediaCommandAsync), MediaCommand.Next);
+        Assert.Equal(["volume:100", "media:Next"], _factory.Pc.Calls);
+    }
+
+    [Fact]
+    public async Task RemoteControlOn_ValidatesInputBeforeTouchingThePc()
+    {
+        Gate.IsEnabled = true;
+        try
+        {
+            await using var hub = await ConnectAsync("companion-on");
+            _factory.Pc.Calls.Clear();
+
+            await hub.InvokeAsync(nameof(IPersonalDeckHub.MovePointerAsync), 99_999, -3);
+            await hub.InvokeAsync(nameof(IPersonalDeckHub.MouseButtonAsync), MouseButtonKind.Right, MouseButtonAction.Click);
+            await hub.InvokeAsync(nameof(IPersonalDeckHub.ScrollAsync), 0, -120);
+            await hub.InvokeAsync(nameof(IPersonalDeckHub.TypeTextAsync), "héllo");
+            await hub.InvokeAsync(nameof(IPersonalDeckHub.SendKeysAsync), "Alt+Tab");
+            await hub.InvokeAsync(nameof(IPersonalDeckHub.PowerAsync), PowerAction.Lock);
+
+            Assert.Equal(
+                ["move:2000,-3", "button:Right:Click", "scroll:0,-120", "type:héllo", "keys:18+9", "power:Lock"],
+                _factory.Pc.Calls);
+
+            await hub.InvokeAsync(nameof(IPersonalDeckHub.SetClipboardAsync), "from phone");
+            Assert.Equal("from phone", await hub.InvokeAsync<string?>(nameof(IPersonalDeckHub.GetClipboardAsync)));
+
+            _factory.Pc.Calls.Clear();
+            await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync(nameof(IPersonalDeckHub.TypeTextAsync), new string('x', CompanionLimits.MaxTypedTextLength + 1)));
+            await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync(nameof(IPersonalDeckHub.SendKeysAsync), "Ctrl+Nope"));
+            await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync(nameof(IPersonalDeckHub.PowerAsync), (PowerAction)42));
+            Assert.Empty(_factory.Pc.Calls);
+        }
+        finally
+        {
+            Gate.IsEnabled = false;
+        }
+    }
+
+    [Fact]
+    public void RemoteControlGate_RemembersTheChoiceAcrossRestarts()
+    {
+        var options = _factory.Services.GetRequiredService<IOptions<DesktopAgentOptions>>();
+        try
+        {
+            Gate.IsEnabled = true;
+            Assert.True(new RemoteControlGate(options).IsEnabled);
+            Gate.IsEnabled = false;
+            Assert.False(new RemoteControlGate(options).IsEnabled);
+        }
+        finally
+        {
+            Gate.IsEnabled = false;
+        }
+    }
+
+    private async Task<HubConnection> ConnectAsync(string deviceId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<PairingOrchestrator>();
+        var identity = scope.ServiceProvider.GetRequiredService<HostIdentityAndCertProvider>();
+        var qr = orchestrator.CreatePairingSession(identity.HostId, "TestLaptop", identity.CertFingerprintSha256,
+            [new TransportEndpoint(TransportKind.LanWifi, "127.0.0.1", 5190, 1)]);
+
+        using var client = _factory.CreateClient();
+        var resp = await client.PostAsJsonAsync("/api/pairing/complete", new PairingHandshakeRequest(deviceId, deviceId, "pk-test", qr.PairingNonce));
+        var token = (await resp.Content.ReadFromJsonAsync<PairingHandshakeResponse>())!.DeviceToken!;
+
+        var hub = new HubConnectionBuilder()
+            .WithUrl(new Uri(_factory.Server.BaseAddress, DeckProtocolConstants.HubRoute), opts =>
+            {
+                opts.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+                opts.AccessTokenProvider = () => Task.FromResult<string?>(token);
+            })
+            .AddMessagePackProtocol()
+            .Build();
+        await hub.StartAsync();
+        return hub;
+    }
+}

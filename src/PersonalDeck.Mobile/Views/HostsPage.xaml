@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:ResponsivePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:views="clr-namespace:PersonalDeck.Mobile.Views"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PersonalDeck.Mobile.ViewModels"
+             x:Class="PersonalDeck.Mobile.Views.HostsPage"
+             x:DataType="vm:HostsViewModel"
+             Title="Laptops">
+    <Grid RowDefinitions="Auto,*" Padding="12" RowSpacing="12">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Button Text="Pair new laptop" Clicked="OnPairClicked" />
+            <Button Grid.Column="1" Text="Reconnect" Command="{Binding ReconnectAllCommand}" Style="{StaticResource SecondaryButton}" />
+        </Grid>
+
+            <CollectionView x:Name="HostList" Grid.Row="1" ItemsSource="{Binding Hosts}">
+                <CollectionView.EmptyView>
+                    <Label Text="No laptops paired yet. Tap 'Pair new laptop' and scan the QR code from the PersonalDeck tray menu."
+                           Style="{StaticResource Muted}"
+                           HorizontalTextAlignment="Center"
+                           Margin="24" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HostListItemViewModel">
+                        <Border Style="{StaticResource Card}">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="12">
+                                <Label Text="{Binding HostName}" FontSize="17" FontAttributes="Bold" />
+                                <Label Grid.Row="1" Text="{Binding State}" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDarkTheme}}" />
+                                <Label Grid.Row="2" Text="{Binding EndpointSummary}" Style="{StaticResource Muted}" LineBreakMode="TailTruncation" />
+                                <Button Grid.Column="1"
+                                        Grid.RowSpan="3"
+                                        Text="Remove"
+                                        Style="{StaticResource DangerButton}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HostsViewModel}}, Path=RemoveHostCommand}"
+                                        CommandParameter="{Binding .}"
+                                        VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+    </Grid>
+</views:ResponsivePage>

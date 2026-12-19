@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Connectivity\HostConnectionSession.cs" Link="MobileServices\HostConnectionSession.cs" />
+    <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Connectivity\MultiHostSignalRManager.cs" Link="MobileServices\MultiHostSignalRManager.cs" />
+    <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Data\MobileProfileCacheService.cs" Link="MobileServices\MobileProfileCacheService.cs" />
+    <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Pairing\QrPairingService.cs" Link="MobileServices\QrPairingService.cs" />
+    <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Security\ISecureTokenVault.cs" Link="MobileServices\ISecureTokenVault.cs" />
+    <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Security\PinnedTlsHandlerFactory.cs" Link="MobileServices\PinnedTlsHandlerFactory.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PersonalDeck.Core\PersonalDeck.Core.csproj" />
+    <ProjectReference Include="..\..\src\PersonalDeck.Contracts\PersonalDeck.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\PersonalDeck.Application\PersonalDeck.Application.csproj" />
+    <ProjectReference Include="..\..\src\PersonalDeck.Infrastructure\PersonalDeck.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\PersonalDeck.Desktop\PersonalDeck.Desktop.csproj" />
+  </ItemGroup>
+
+</Project>

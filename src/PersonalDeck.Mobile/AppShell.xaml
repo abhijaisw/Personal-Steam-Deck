@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:views="clr-namespace:PersonalDeck.Mobile.Views"
+       x:Class="PersonalDeck.Mobile.AppShell">
+    <!-- Android shows at most five bottom tabs; pairing opens from the Laptops tab.
+         Tabs show icons only (IconOnlyShellRenderer); Title stays as the accessible name. -->
+    <TabBar>
+        <ShellContent Title="Deck" Icon="tab_deck.png"
+                      ContentTemplate="{DataTemplate views:DeckPage}"
+                      Route="deck" />
+        <ShellContent Title="Trackpad" Icon="tab_trackpad.png"
+                      ContentTemplate="{DataTemplate views:TrackpadPage}"
+                      Route="trackpad" />
+        <ShellContent Title="Monitor" Icon="tab_monitor.png"
+                      ContentTemplate="{DataTemplate views:MonitorPage}"
+                      Route="monitor" />
+        <ShellContent Title="Media" Icon="tab_media.png"
+                      ContentTemplate="{DataTemplate views:MediaPage}"
+                      Route="media" />
+        <ShellContent Title="Laptops" Icon="tab_laptops.png"
+                      ContentTemplate="{DataTemplate views:HostsPage}"
+                      Route="hosts" />
+    </TabBar>
+</Shell>

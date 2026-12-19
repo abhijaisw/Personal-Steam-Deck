@@ -1,0 +1,106 @@
+@page "/devices"
+@inject DashboardService Dashboard
+
+<div class="pd-header">
+    <div>
+        <h1 style="margin:0">Devices &amp; Pairing</h1>
+        <span style="color:var(--text-muted)">Pair Android phones via QR code, inspect transport endpoints, and revoke access</span>
+    </div>
+    <button type="button" class="pd-btn pd-btn-primary" @onclick="GenerateQr">Generate Pairing QR</button>
+</div>
+
+@if (_qr is not null)
+{
+    <div class="pd-card" style="margin-bottom:1.25rem;display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap">
+        <img src="@_qr.PngBase64DataUri" alt="Pairing QR Code" style="width:200px;height:200px;border-radius:8px;background:#ffffff;padding:8px" />
+        <div>
+            <h2 style="margin-top:0">Scan with PersonalDeck.Mobile</h2>
+            <div><strong>Host:</strong> @_qr.Payload.HostName (<code>@_qr.Payload.HostId</code>)</div>
+            <div><strong>SAS Code:</strong> <code>@_qr.Payload.SasCode</code></div>
+            <div><strong>Cert Fingerprint:</strong> <code>@_qr.Payload.CertFingerprintSha256[..16]...</code></div>
+            <div style="color:var(--text-muted);margin-top:0.4rem">Single-use challenge expires in 120 seconds.</div>
+        </div>
+    </div>
+}
+
+<div class="pd-card" style="margin-bottom:1.25rem">
+    <h2 style="margin-top:0">Paired Android Devices (@_devices.Count)</h2>
+    <table class="pd-table">
+        <thead>
+            <tr>
+                <th>Device</th>
+                <th>Paired UTC</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var d in _devices)
+            {
+                <tr>
+                    <td>@d.DeviceName <span style="color:var(--text-muted);font-size:0.8rem">(@d.DeviceId)</span></td>
+                    <td>@d.PairedUtc.ToString("u")</td>
+                    <td>@(d.IsRevoked ? "Revoked" : "Active")</td>
+                    <td>
+                        @if (!d.IsRevoked)
+                        {
+                            <button type="button" class="pd-btn pd-btn-danger" @onclick="() => RevokeAsync(d.DeviceId)">Revoke</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="pd-card">
+    <h2 style="margin-top:0">Known Laptop Hosts (@_hosts.Count)</h2>
+    @if (_hosts.Count == 0)
+    {
+        <p style="color:var(--text-muted);margin-bottom:0">No remote laptop hosts registered in this store.</p>
+    }
+    else
+    {
+        <table class="pd-table">
+            <thead>
+                <tr>
+                    <th>Host</th>
+                    <th>Preferred Transport</th>
+                    <th>Config Version</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in _hosts)
+                {
+                    <tr>
+                        <td>@h.HostName (<code>@h.HostId</code>)</td>
+                        <td>@h.PreferredTransport</td>
+                        <td>v@h.ConfigVersion</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<PairedDevice> _devices = [];
+    private List<LaptopHost> _hosts = [];
+    private PairingQrDisplay? _qr;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _devices = (await Dashboard.GetPairedDevicesAsync()).ToList();
+        _hosts = (await Dashboard.GetHostsAsync()).ToList();
+    }
+
+    private void GenerateQr() => _qr = Dashboard.GeneratePairingQr();
+
+    private async Task RevokeAsync(string deviceId)
+    {
+        await Dashboard.RevokeDeviceAsync(deviceId);
+        await LoadAsync();
+    }
+}

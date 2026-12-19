@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:ResponsivePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:views="clr-namespace:PersonalDeck.Mobile.Views"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PersonalDeck.Mobile.ViewModels"
+             x:Class="PersonalDeck.Mobile.Views.MediaPage"
+             x:DataType="vm:MediaViewModel"
+             Title="Media">
+    <ScrollView>
+        <!-- Tall: stacked. Wide: now playing and volume side by side (see ApplyLayout). -->
+        <Grid x:Name="Root" Padding="12" RowSpacing="12" ColumnSpacing="12">
+            <Label x:Name="StatusLabel" Text="{Binding Status}" IsVisible="{Binding HasStatus}" Style="{StaticResource Notice}" />
+
+            <Border x:Name="NowPlayingCard" Style="{StaticResource Card}" Padding="20">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="NOW PLAYING" Style="{StaticResource SectionTitle}" />
+                    <Label Text="{Binding Title}" Style="{StaticResource Title}" LineBreakMode="TailTruncation" MaxLines="2" />
+                    <Label Text="{Binding Artist}" FontSize="16" LineBreakMode="TailTruncation" />
+                    <Label Text="{Binding Source}" Style="{StaticResource Muted}" />
+
+                    <Grid ColumnDefinitions="*,1.4*,*" ColumnSpacing="10" Margin="0,14,0,0">
+                        <Button Text="Prev" Command="{Binding PreviousCommand}" Style="{StaticResource SecondaryButton}" SemanticProperties.Description="Previous track" />
+                        <Button Grid.Column="1" Text="{Binding PlayPauseText}" Command="{Binding PlayPauseCommand}" MinimumHeightRequest="56" FontSize="17" />
+                        <Button Grid.Column="2" Text="Next" Command="{Binding NextCommand}" Style="{StaticResource SecondaryButton}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="VolumeCard" Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="VOLUME" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{Binding VolumeText}" FontAttributes="Bold" />
+                    </Grid>
+                    <Slider Minimum="0" Maximum="100" Value="{Binding Volume}"
+                            SemanticProperties.Description="Laptop volume" />
+
+                    <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="48">
+                        <Label Text="Mute laptop sound" VerticalOptions="Center" />
+                        <Switch Grid.Column="1" IsToggled="{Binding IsMuted}" SemanticProperties.Description="Mute laptop sound" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="48">
+                        <Label Text="Mute microphone" VerticalOptions="Center" />
+                        <Switch Grid.Column="1" IsToggled="{Binding IsMicMuted}" SemanticProperties.Description="Mute laptop microphone" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+    </ScrollView>
+</views:ResponsivePage>

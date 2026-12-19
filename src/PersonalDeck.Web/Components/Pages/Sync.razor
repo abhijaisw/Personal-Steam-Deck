@@ -1,0 +1,70 @@
+@page "/sync"
+@inject DashboardService Dashboard
+
+<div class="pd-header">
+    <div>
+        <h1 style="margin:0">Sync &amp; Import / Export</h1>
+        <span style="color:var(--text-muted)">Portable JSON configuration bundles with version &amp; ETag conflict protection</span>
+    </div>
+    <button type="button" class="pd-btn pd-btn-primary" @onclick="ExportAsync">Export Current Config</button>
+</div>
+
+@if (_overview is not null)
+{
+    <div class="pd-card" style="margin-bottom:1.25rem">
+        <strong>Current Local Version:</strong> v@_overview.ConfigVersion
+        <span style="margin-left:1rem;color:var(--text-muted)">ETag: <code>@_overview.ConfigETag</code></span>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(_importStatus))
+{
+    <div class="pd-alert @(_importSuccess ? "pd-alert-ok" : "pd-alert-error")" role="alert">@_importStatus</div>
+}
+
+<div class="pd-card" style="margin-bottom:1.25rem">
+    <h2 style="margin-top:0">Import Configuration Bundle</h2>
+    <div style="margin-bottom:0.75rem">
+        <InputFile OnChange="OnFileSelectedAsync" accept=".json" />
+    </div>
+    <textarea class="pd-textarea" rows="8" @bind="_jsonText" placeholder="Exported or pasted personaldeck-config.json..."></textarea>
+    <div style="display:flex;align-items:center;gap:1rem;margin-top:0.75rem;flex-wrap:wrap">
+        <button type="button" class="pd-btn pd-btn-primary" @onclick="ImportAsync">Import Bundle</button>
+        <label style="display:flex;align-items:center;gap:0.4rem;color:var(--text-muted)">
+            <input type="checkbox" @bind="_forceOverwrite" />
+            Force overwrite even if local version is newer
+        </label>
+    </div>
+</div>
+
+@code {
+    private DashboardOverview? _overview;
+    private string _jsonText = string.Empty;
+    private bool _forceOverwrite;
+    private string _importStatus = string.Empty;
+    private bool _importSuccess;
+
+    protected override async Task OnInitializedAsync() => _overview = await Dashboard.GetOverviewAsync();
+
+    private async Task ExportAsync()
+    {
+        _jsonText = await Dashboard.ExportJsonAsync();
+        _importStatus = "Exported portable configuration JSON below.";
+        _importSuccess = true;
+    }
+
+    private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
+    {
+        using var stream = e.File.OpenReadStream(maxAllowedSize: 2 * 1024 * 1024);
+        using var reader = new StreamReader(stream);
+        _jsonText = await reader.ReadToEndAsync();
+    }
+
+    private async Task ImportAsync()
+    {
+        var result = await Dashboard.ImportJsonAsync(_jsonText, _forceOverwrite);
+        _importSuccess = result.Applied;
+        _importStatus = result.Message ?? (result.Applied ? "Imported." : "Import rejected.");
+        _overview = await Dashboard.GetOverviewAsync();
+    }
+}

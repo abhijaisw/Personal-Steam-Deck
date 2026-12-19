@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-PersonalDeck.Desktop-7b641dc4-4b89-4bf2-96d4-ff44e046204e</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" VersionOverride="10.0.13" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack" />
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+
+  <Target Name="CopyBlazorWebJs" AfterTargets="Build">
+    <MakeDir Directories="$(OutputPath)wwwroot\_framework" />
+    <Copy SourceFiles="$(BlazorFrameworkStaticWebAssetRoot)\blazor.web.js"
+          DestinationFiles="$(OutputPath)wwwroot\_framework\blazor.web.js"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PersonalDeck.Core\PersonalDeck.Core.csproj" />
+    <ProjectReference Include="..\PersonalDeck.Contracts\PersonalDeck.Contracts.csproj" />
+    <ProjectReference Include="..\PersonalDeck.Application\PersonalDeck.Application.csproj" />
+    <ProjectReference Include="..\PersonalDeck.Infrastructure\PersonalDeck.Infrastructure.csproj" />
+    <ProjectReference Include="..\PersonalDeck.Web\PersonalDeck.Web.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:ResponsivePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:views="clr-namespace:PersonalDeck.Mobile.Views"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PersonalDeck.Mobile.ViewModels"
+             xmlns:msg="clr-namespace:PersonalDeck.Contracts.Messages;assembly=PersonalDeck.Contracts"
+             x:Class="PersonalDeck.Mobile.Views.TrackpadPage"
+             x:DataType="vm:TrackpadViewModel"
+             Title="Trackpad">
+    <!-- Tall: notice, pad, tools stacked. Wide: pad on the left, tools on the right (see ApplyLayout). -->
+    <Grid x:Name="Root" Padding="12" RowSpacing="10" ColumnSpacing="16">
+
+        <VerticalStackLayout x:Name="NoticeStack" Spacing="6">
+            <Border Style="{StaticResource Card}" IsVisible="{Binding IsRemoteControlDisabled}" Padding="14">
+                <Label Text="{x:Static msg:CompanionLimits.RemoteControlDisabledMessage}" Style="{StaticResource Notice}" />
+            </Border>
+            <Label Text="{Binding Status}" IsVisible="{Binding HasStatus}" Style="{StaticResource Muted}" />
+        </VerticalStackLayout>
+
+        <!-- Pad: drag to move, tap to click, double-tap to double-click. Right strip scrolls. -->
+        <Grid x:Name="PadPane" RowDefinitions="*,Auto" RowSpacing="10">
+        <Grid ColumnDefinitions="*,56" ColumnSpacing="8">
+            <Border x:Name="Pad"
+                    Style="{StaticResource Card}"
+                    SemanticProperties.Description="Trackpad. Drag to move the laptop pointer, tap to click."
+                    MinimumHeightRequest="160">
+                <Border.GestureRecognizers>
+                    <PanGestureRecognizer PanUpdated="OnPadPanned" />
+                    <TapGestureRecognizer NumberOfTapsRequired="1" Command="{Binding LeftClickCommand}" />
+                    <TapGestureRecognizer NumberOfTapsRequired="2" Command="{Binding DoubleClickCommand}" />
+                </Border.GestureRecognizers>
+                <Label Text="Drag to move · Tap to click"
+                       Style="{StaticResource Muted}"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       InputTransparent="True" />
+            </Border>
+
+            <Border Grid.Column="1"
+                    Style="{StaticResource Chip}"
+                    Padding="0"
+                    SemanticProperties.Description="Scroll strip. Drag up or down to scroll.">
+                <Border.GestureRecognizers>
+                    <PanGestureRecognizer PanUpdated="OnScrollPanned" />
+                </Border.GestureRecognizers>
+                <Label Text="Scroll"
+                       Style="{StaticResource Muted}"
+                       Rotation="-90"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       InputTransparent="True" />
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <Button Text="Left click" Command="{Binding LeftClickCommand}" Style="{StaticResource SecondaryButton}" />
+            <Button Grid.Column="1" Text="{Binding DragText}" Command="{Binding ToggleDragCommand}" Style="{StaticResource SecondaryButton}"
+                    SemanticProperties.Hint="Holds the left button down so you can drag; tap again to release." />
+            <Button Grid.Column="2" Text="Right click" Command="{Binding RightClickCommand}" Style="{StaticResource SecondaryButton}" />
+        </Grid>
+        </Grid>
+
+        <ScrollView x:Name="ToolsPane" VerticalScrollBarVisibility="Never">
+        <VerticalStackLayout Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Entry Text="{Binding TypedText}"
+                       Placeholder="Type on the laptop…"
+                       ReturnCommand="{Binding SendTextCommand}"
+                       ReturnType="Send" />
+                <Button Grid.Column="1" Text="Send" Command="{Binding SendTextCommand}" />
+            </Grid>
+
+            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout Spacing="8">
+                    <Button Text="Enter" Command="{Binding SendKeysCommand}" CommandParameter="Enter" Style="{StaticResource KeyButton}" />
+                    <Button Text="Backspace" Command="{Binding SendKeysCommand}" CommandParameter="Backspace" Style="{StaticResource KeyButton}" />
+                    <Button Text="Esc" Command="{Binding SendKeysCommand}" CommandParameter="Esc" Style="{StaticResource KeyButton}" />
+                    <Button Text="Tab" Command="{Binding SendKeysCommand}" CommandParameter="Tab" Style="{StaticResource KeyButton}" />
+                    <Button Text="Alt+Tab" Command="{Binding SendKeysCommand}" CommandParameter="Alt+Tab" Style="{StaticResource KeyButton}" />
+                    <Button Text="Win+D" Command="{Binding SendKeysCommand}" CommandParameter="Win+D" Style="{StaticResource KeyButton}" />
+                    <Button Text="Copy" Command="{Binding SendKeysCommand}" CommandParameter="Ctrl+C" Style="{StaticResource KeyButton}" />
+                    <Button Text="Paste" Command="{Binding SendKeysCommand}" CommandParameter="Ctrl+V" Style="{StaticResource KeyButton}" />
+                    <Button Text="Undo" Command="{Binding SendKeysCommand}" CommandParameter="Ctrl+Z" Style="{StaticResource KeyButton}" />
+                    <Button Text="←" Command="{Binding SendKeysCommand}" CommandParameter="Left" Style="{StaticResource KeyButton}" SemanticProperties.Description="Left arrow" />
+                    <Button Text="→" Command="{Binding SendKeysCommand}" CommandParameter="Right" Style="{StaticResource KeyButton}" SemanticProperties.Description="Right arrow" />
+                    <Button Text="↑" Command="{Binding SendKeysCommand}" CommandParameter="Up" Style="{StaticResource KeyButton}" SemanticProperties.Description="Up arrow" />
+                    <Button Text="↓" Command="{Binding SendKeysCommand}" CommandParameter="Down" Style="{StaticResource KeyButton}" SemanticProperties.Description="Down arrow" />
+                </HorizontalStackLayout>
+            </ScrollView>
+
+            <Label Text="CLIPBOARD" Style="{StaticResource SectionTitle}" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Text="Phone → laptop" Command="{Binding PushClipboardCommand}" Style="{StaticResource SecondaryButton}" FontSize="13" />
+                <Button Grid.Column="1" Text="Laptop → phone" Command="{Binding PullClipboardCommand}" Style="{StaticResource SecondaryButton}" FontSize="13" />
+            </Grid>
+        </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</views:ResponsivePage>

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:ResponsivePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:views="clr-namespace:PersonalDeck.Mobile.Views"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PersonalDeck.Mobile.ViewModels"
+             x:Class="PersonalDeck.Mobile.Views.MonitorPage"
+             x:DataType="vm:MonitorViewModel"
+             Title="Monitor">
+    <ScrollView>
+        <!-- Tall: one column. Wide: stats and power on the left, disks and apps on the right (see ApplyLayout). -->
+        <Grid x:Name="Root" Padding="12" RowSpacing="12" ColumnSpacing="12">
+            <Label x:Name="StatusLabel" Text="{Binding Status}" IsVisible="{Binding HasStatus}" Style="{StaticResource Notice}" />
+
+            <Grid x:Name="StatsGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="CPU" Style="{StaticResource SectionTitle}" />
+                        <Label Text="{Binding Cpu}" Style="{StaticResource Value}" />
+                        <ProgressBar Progress="{Binding CpuFraction}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="GPU" Style="{StaticResource SectionTitle}" />
+                        <Label Text="{Binding Gpu}" Style="{StaticResource Value}" LineBreakMode="TailTruncation" />
+                        <ProgressBar Progress="{Binding GpuFraction}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Row="1" Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="MEMORY" Style="{StaticResource SectionTitle}" />
+                        <Label Text="{Binding Memory}" Style="{StaticResource Value}" FontSize="20" />
+                        <ProgressBar Progress="{Binding MemoryFraction}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="NETWORK" Style="{StaticResource SectionTitle}" />
+                        <Label Text="{Binding NetworkDown}" FontSize="17" FontAttributes="Bold" SemanticProperties.Description="Download speed" />
+                        <Label Text="{Binding NetworkUp}" FontSize="17" FontAttributes="Bold" SemanticProperties.Description="Upload speed" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <Border x:Name="DisksCard" Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="DISKS" Style="{StaticResource SectionTitle}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Disks}" Spacing="10">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DiskRow">
+                                <VerticalStackLayout Spacing="4">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                        <Label Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Muted}" HorizontalOptions="End" />
+                                    </Grid>
+                                    <ProgressBar Progress="{Binding Fraction}" />
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="AppsCard" Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="BUSIEST APPS" Style="{StaticResource SectionTitle}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding TopProcesses}" Spacing="8">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ProcessRow">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Text="{Binding Name}" LineBreakMode="TailTruncation" />
+                                    <Label Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Muted}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="PowerCard" Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="POWER" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Needs remote control turned on in the laptop's tray menu." Style="{StaticResource Muted}" />
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                        <Button Text="Lock" Command="{Binding PowerCommand}" CommandParameter="Lock" Style="{StaticResource SecondaryButton}" />
+                        <Button Grid.Column="1" Text="Sleep" Command="{Binding PowerCommand}" CommandParameter="Sleep" Style="{StaticResource SecondaryButton}" />
+                        <Button Grid.Row="1" Text="Restart" Command="{Binding PowerCommand}" CommandParameter="Restart" Style="{StaticResource DangerButton}" />
+                        <Button Grid.Row="1" Grid.Column="1" Text="Shut down" Command="{Binding PowerCommand}" CommandParameter="Shutdown" Style="{StaticResource DangerButton}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+    </ScrollView>
+</views:ResponsivePage>

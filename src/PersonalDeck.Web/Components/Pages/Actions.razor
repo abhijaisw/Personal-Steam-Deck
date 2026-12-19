@@ -1,0 +1,168 @@
+@page "/actions"
+@inject DashboardService Dashboard
+
+<div class="pd-header">
+    <div>
+        <h1 style="margin:0">Actions &amp; Macros</h1>
+        <span style="color:var(--text-muted)">Manage allowlisted shortcuts, applications, scripts, and bounded macros</span>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="pd-alert pd-alert-error" role="alert">@_errorMessage</div>
+}
+@if (!string.IsNullOrEmpty(_successMessage))
+{
+    <div class="pd-alert pd-alert-ok">@_successMessage</div>
+}
+
+<div class="pd-card" style="margin-bottom:1.25rem">
+    <h2 style="margin-top:0">Register / Update Action</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.75rem">
+        <div>
+            <label class="pd-stat-label">Action ID</label>
+            <input class="pd-input" @bind="_actionId" placeholder="e.g. teams.mute" />
+        </div>
+        <div>
+            <label class="pd-stat-label">Display Name</label>
+            <input class="pd-input" @bind="_displayName" placeholder="Teams Mute" />
+        </div>
+        <div>
+            <label class="pd-stat-label">Kind</label>
+            <select class="pd-select" @bind="_kind">
+                <option value="@ActionKind.KeyboardShortcut">Keyboard Shortcut</option>
+                <option value="@ActionKind.SystemControl">Windows System Control</option>
+                <option value="@ActionKind.LaunchApp">Approved Application</option>
+                <option value="@ActionKind.RunAllowlistedScript">Allowlisted Script (.ps1/.cmd/.bat)</option>
+                <option value="@ActionKind.MultiStepMacro">Bounded Multi-Step Macro</option>
+            </select>
+        </div>
+        <div>
+            <label class="pd-stat-label">Target / Shortcut / Command</label>
+            <input class="pd-input" @bind="_command" placeholder="Ctrl+Shift+M or C:\Path\app.exe" />
+        </div>
+        @if (_kind == ActionKind.RunAllowlistedScript)
+        {
+            <div>
+                <label class="pd-stat-label">Script SHA-256</label>
+                <input class="pd-input" @bind="_sha256" placeholder="64-char hex SHA-256" />
+            </div>
+        }
+        @if (_kind == ActionKind.MultiStepMacro)
+        {
+            <div>
+                <label class="pd-stat-label">Macro Steps (comma-separated ActionIds)</label>
+                <input class="pd-input" @bind="_macroStepsText" placeholder="teams.mute, win.vol.up" />
+            </div>
+        }
+    </div>
+    <div style="margin-top:1rem">
+        <button type="button" class="pd-btn pd-btn-primary" @onclick="SaveActionAsync">Save Allowlisted Action</button>
+    </div>
+</div>
+
+<div class="pd-card">
+    <h2 style="margin-top:0">Approved Actions (@_actions.Count)</h2>
+    <table class="pd-table">
+        <thead>
+            <tr>
+                <th>Action ID</th>
+                <th>Name</th>
+                <th>Kind</th>
+                <th>Target</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in _actions)
+            {
+                var entry = _allowlist.FirstOrDefault(e => e.ActionId == a.ActionId);
+                <tr>
+                    <td><code>@a.ActionId</code></td>
+                    <td>@a.DisplayName</td>
+                    <td>@a.Kind</td>
+                    <td><code>@(entry?.ExecutableOrCommand ?? "-")</code></td>
+                    <td>
+                        <button type="button" class="pd-btn pd-btn-danger" @onclick="() => DeleteActionAsync(a.ActionId)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<DeckAction> _actions = [];
+    private List<AllowlistEntry> _allowlist = [];
+
+    private string _actionId = string.Empty;
+    private string _displayName = string.Empty;
+    private ActionKind _kind = ActionKind.KeyboardShortcut;
+    private string _command = string.Empty;
+    private string _sha256 = string.Empty;
+    private string _macroStepsText = string.Empty;
+
+    private string _errorMessage = string.Empty;
+    private string _successMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var (actions, allowlist) = await Dashboard.GetActionsAndAllowlistAsync();
+        _actions = actions.ToList();
+        _allowlist = allowlist.ToList();
+    }
+
+    private async Task SaveActionAsync()
+    {
+        _errorMessage = string.Empty;
+        _successMessage = string.Empty;
+
+        IReadOnlyList<MacroStep>? steps = null;
+        if (_kind == ActionKind.MultiStepMacro)
+        {
+            steps = _macroStepsText
+                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Select(id => new MacroStep(id, 50))
+                .ToArray();
+        }
+
+        var action = new DeckAction(
+            _actionId.Trim(),
+            _displayName.Trim(),
+            _kind,
+            _actionId.Trim(),
+            ScriptSha256: string.IsNullOrWhiteSpace(_sha256) ? null : _sha256.Trim(),
+            MacroSteps: steps);
+
+        var entry = new AllowlistEntry(
+            _actionId.Trim(),
+            _displayName.Trim(),
+            _kind,
+            _kind == ActionKind.MultiStepMacro ? "macro" : _command.Trim(),
+            ExpectedSha256: string.IsNullOrWhiteSpace(_sha256) ? null : _sha256.Trim());
+
+        var result = await Dashboard.SaveActionAsync(action, entry);
+        if (!result.Success)
+        {
+            _errorMessage = result.ErrorMessage ?? "Validation failed.";
+            return;
+        }
+
+        _successMessage = $"Saved allowlisted action '{action.ActionId}'.";
+        _actionId = string.Empty;
+        _displayName = string.Empty;
+        _command = string.Empty;
+        _sha256 = string.Empty;
+        _macroStepsText = string.Empty;
+        await LoadAsync();
+    }
+
+    private async Task DeleteActionAsync(string actionId)
+    {
+        await Dashboard.DeleteActionAsync(actionId);
+        await LoadAsync();
+    }
+}
