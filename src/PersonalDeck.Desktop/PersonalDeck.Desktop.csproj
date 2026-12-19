@@ -15,12 +15,13 @@
     <PackageReference Include="QRCoder" />
   </ItemGroup>
 
-  <Target Name="CopyBlazorWebJs" AfterTargets="Build">
-    <MakeDir Directories="$(OutputPath)wwwroot\_framework" />
-    <Copy SourceFiles="$(BlazorFrameworkStaticWebAssetRoot)\blazor.web.js"
-          DestinationFiles="$(OutputPath)wwwroot\_framework\blazor.web.js"
-          SkipUnchangedFiles="true" />
-  </Target>
+  <!-- A copy-to-output item (not a post-build copy) so blazor.web.js also lands next to referencing test hosts. -->
+  <ItemGroup>
+    <None Include="$(BlazorFrameworkStaticWebAssetRoot)\blazor.web.js"
+          Link="wwwroot\_framework\blazor.web.js"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PersonalDeck.Core\PersonalDeck.Core.csproj" />

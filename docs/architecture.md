@@ -1,4 +1,4 @@
-# PersonalDeck — Architecture & Implementation Plan
+# PersonalDeck — Architecture
 
 ## 1. System Architecture Overview
 
@@ -214,27 +214,23 @@ Personal-Steam-Deck\
 
 ### 4.2 Hub & Client Contracts (`PersonalDeck.Contracts`)
 
-```csharp
-public interface IPersonalDeckHub
-{
-    // Hot path: < 100ms target
-    ValueTask<ExecuteButtonAck> ExecuteButtonAsync(ExecuteButtonRequest request);
+The source of truth is [`IPersonalDeckHub.cs`](../src/PersonalDeck.Contracts/Hubs/IPersonalDeckHub.cs). The hub methods fall
+into five groups, each with its own permission rule:
 
-    // Sync & status
-    ValueTask<HostStatusSnapshot> GetHostStatusAsync();
-    ValueTask<ProfileSyncPayload> GetProfilesIfChangedAsync(string? currentETag);
-    ValueTask PingAsync(long clientTimestampTicks);
-}
+| Group | Methods | Who may call |
+| :--- | :--- | :--- |
+| Deck | `ExecuteButtonAsync`, `SyncProfilesAsync`, `GetHostStatusAsync`, `PingAsync` | Any paired, non-revoked phone |
+| Monitor & media | `GetSystemStatsAsync`, `GetMediaStateAsync`, `SendMediaCommandAsync`, `SetVolumeAsync`, `SetMutedAsync`, `SetMicMutedAsync` | Any paired phone |
+| Remote control | `MovePointerAsync`, `MouseButtonAsync`, `ScrollAsync`, `TypeTextAsync`, `SendKeysAsync`, `SetClipboardAsync`, `GetClipboardAsync`, `PowerAsync` | Only while **Allow remote control from phones** is ticked in the tray menu (`RemoteControlGate`, off by default) |
+| Deck editing | `SaveButtonAsync`, `DeleteButtonAsync` | Any paired phone. A button may only reference an action that already exists on the laptop, so editing can never add a new command |
+| Wake-on-LAN | `GetWakeAddressesAsync` | Any paired phone. Returns physical network-card MAC addresses only |
 
-public interface IPersonalDeckClient
-{
-    Task OnActionCompleted(ActionResultEvent result);
-    Task OnHostStatusChanged(HostStatusSnapshot status);
-    Task OnProfilesUpdated(ProfileSyncPayload payload);
-    Task OnPong(long clientTimestampTicks, long serverTimestampTicks);
-    Task OnDeviceRevoked(string reason);
-}
-```
+Every input is validated on the laptop before it touches the PC (pointer deltas clamped, text and clipboard length-capped,
+enums checked, button edits validated by `ProfileEditor`). The client interface (`IPersonalDeckClient`) carries completion
+events, status, pushed profile bundles, pongs and revocation notices.
+
+Bluetooth RFCOMM carries only the deck group (button presses and their results). Everything else needs the SignalR
+connection over Wi-Fi, USB or VPN.
 
 ### 4.3 Core Message Payloads
 
@@ -272,9 +268,9 @@ public interface IPersonalDeckClient
 
 ---
 
-## 6. Initial Profiles Specification
+## 6. Starter Profiles
 
-Seeded automatically on first run (and editable/exportable via `PersonalDeck.Web`):
+Seeded on first run when the database is empty, each button with a built-in icon (`DeckIcons`). Script-based actions start **disabled** until the matching script exists in `C:\PersonalDeck\Scripts` (examples in [`scripts/`](../scripts)). Everything is editable in the dashboard or on the phone.
 
 | Profile | Buttons / Actions |
 | :--- | :--- |
@@ -288,69 +284,34 @@ Seeded automatically on first run (and editable/exportable via `PersonalDeck.Web
 
 ---
 
-## 7. Phased Implementation Plan
+## 7. Feature Map
 
-> [!IMPORTANT]
-> Implementation will proceed incrementally **only after your review and approval of this architecture**. Every phase ends with automated tests and verification.
+| Feature | Laptop side | Phone side |
+| :--- | :--- | :--- |
+| Deck buttons | `Hubs/PersonalDeckHub`, `Pipeline/*`, `Executors/*` | `ViewModels/DeckViewModel`, `Views/DeckPage` |
+| Editing buttons on the phone | `Application/Profiles/ProfileEditor` | `Views/ButtonEditorPage` |
+| Home-screen shortcuts | (none; uses the normal press path) | `Platforms/Android/HomeScreenShortcuts`, `MainActivity` |
+| Trackpad, keyboard, clipboard, power | `Companion/WindowsPcController`, `RemoteControlGate` | `Views/TrackpadPage`, `ViewModels/CompanionViewModels` |
+| PC monitor | `Companion/SystemStatsSampler` | `Views/MonitorPage` |
+| Media & volume | `Companion/CoreAudio`, `WindowsPcController` | `Views/MediaPage` |
+| Wake-on-LAN | `Companion/WakeOnLanInfo` | `Services/Connectivity/WakeOnLan`, `Services/Platform/WakeTargets` |
+| Bluetooth | `Connectivity/BluetoothRfcommHostService` | `Platforms/Android/BluetoothRfcommTransportChannel` |
+| LAN discovery | `Discovery/LanDiscoveryBeaconService` | (pairing QR carries endpoints) |
+| Pairing | `Application/Pairing/PairingOrchestrator`, `Security/*` | `Services/Pairing/QrPairingService`, `Views/PairingPage` |
+| Dashboard | `PersonalDeck.Web` (Blazor, hosted in the desktop agent) | (none) |
 
-### Phase 0: Solution Scaffolding & Tooling Baseline
-- Create `PersonalDeck.sln`, `Directory.Build.props`, and `Directory.Packages.props` targeting `.NET 10`.
-- Verify/locate Android SDK & `adb.exe` on Windows for physical device deployment and USB `adb reverse` testing.
-- Initialize `graphify` knowledge graph once the initial project structure is in place.
+## 8. Bluetooth Notes
 
-### Phase 1: Shared Libraries (`Core`, `Contracts`, `Application`, `Infrastructure`)
-- Implement domain entities, value objects, interfaces, and allowlist models in `PersonalDeck.Core`.
-- Define SignalR Hub/Client contracts and MessagePack + `System.Text.Json` source-generated DTOs in `PersonalDeck.Contracts`.
-- Implement `AllowlistValidator`, `IdempotencyRingBuffer`, `ActionDispatchService`, `ProfileService`, `ConfigPortabilityService`, and `LatencyTracker` in `PersonalDeck.Application`.
-- Implement SQLite repositories (`Microsoft.Data.Sqlite`), migrations, JSON import/export, TLS cert generation/pinning helpers, and mDNS discovery in `PersonalDeck.Infrastructure`.
-- **Verification:** Unit tests for allowlist enforcement, idempotency ring buffer, JSON round-trip portability, and SQLite persistence.
+- **RFCOMM** gives a plain byte stream between Windows and Android (`BluetoothSocket`) with roughly 15–40 ms latency.
+  Frames are length-prefixed MessagePack (`RfcommFrameCodec`).
+- **BLE GATT** was ruled out: small MTUs and request/response overhead make it a poor fit for this protocol.
+- Pairing always needs Wi-Fi or USB once, because the pairing QR carries the laptop's Bluetooth address.
+- In hybrid mode a press goes over Wi-Fi first and falls back to Bluetooth with the same `CommandId`; the laptop's
+  `IdempotencyRingBuffer` makes sure it runs only once.
 
-### Phase 2: `PersonalDeck.Desktop` (Windows Tray Agent + Embedded Server)
-- Build `net10.0-windows` host with Kestrel + SignalR Hub (`/hubs/deck`) + REST API (`/api/*`).
-- Implement Win32 `SendInput` keyboard/media/volume executor, `AppLaunchExecutor`, and `AllowlistedScriptExecutor` with bounded `Channel` async dispatch.
-- Implement QR Pairing window, DPAPI-protected device store, and lightweight Tray UI (`NotifyIcon` with status, pairing QR, open Web UI, revoke devices, exit).
-- **Verification:** Integration tests using `WebApplicationFactory` / real SignalR client verifying pairing, token auth, allowlist rejection of unknown actions, and P95 hub ack latency.
+## 9. Where to Start Reading
 
-### Phase 3: `PersonalDeck.Mobile` (.NET MAUI 10 Android App)
-- Implement `MultiHostSignalRManager` (persistent WebSockets, `USB -> LAN -> VPN` endpoint failover, `ConnectivityManager` instant reconnect).
-- Implement local SQLite + icon cache so profile/folder navigation is 100% local and instantaneous.
-- Build 60 FPS `FastDeckGrid` with compiled `x:DataType` bindings, client-side debounce, haptic feedback, live host switcher, and QR code scanner for pairing.
-- **Verification:** Deploy to Android device (over USB `adb reverse` and LAN Wi-Fi), test multi-laptop switching, measure end-to-end tap-to-ack latency.
-
-### Phase 4: `PersonalDeck.Web` & `PersonalDeck.Server` (Blazor Web App + PWA)
-- Build Blazor Web App + PWA manifest/service worker.
-- Implement drag-and-drop grid designer, mobile layout preview, profile/folder/macro editor, paired devices manager, and JSON import/export.
-- **Verification:** End-to-end profile creation in Web UI → sync to Desktop Agent → instant render & execution on Mobile.
-
-### Phase 5: Initial Profiles, Performance Profiling & Documentation
-- Seed all 7 initial profiles (Teams, Development, Git/GitHub, Docker, My Project, Web API, Windows).
-- Run latency benchmark suite (100+ rapid presses over USB and Wi-Fi) and verify P95 < 100ms, Desktop idle RAM/CPU, and Android 60 FPS rendering.
-- Write `docs/build-and-install.md` (Windows Desktop Agent startup/tray install, Android APK build/install, USB `adb reverse`, Tailscale/WireGuard VPN setup).
-
----
-
-## Approved Amendments Summary
-1. Port `5190` used by default, configurable through settings.
-2. `PersonalDeck.Web` (Blazor Web Dashboard) hosted inside `PersonalDeck.Desktop` for normal local usage; `PersonalDeck.Server` standalone hosting kept optional.
-3. `PersonalDeck.Mobile` communicates directly with the selected Windows Agent for button execution.
-4. Versioned configuration synchronization implemented between paired laptops.
-5. Persistent connections, local caching, asynchronous execution, and minimal resource consumption prioritized.
-6. P50/P95/P99 latency measured including actual action completion (`t0` → `t5`), not just acknowledgement.
-7. Android SDK, MAUI workload, and ADB verified before starting Android implementation (Phase 3).
-
----
-
-## Implementation Status
-- **Phase 0 (Complete):** Solution scaffolding (`PersonalDeck.slnx`), Central Package Management, `.NET 10` + MAUI Android + ADB verification.
-- **Phase 1 (Complete):** `PersonalDeck.Core`, `PersonalDeck.Contracts`, `PersonalDeck.Application`, `PersonalDeck.Infrastructure`, and unit/architecture/security tests implemented and verified.
-- **Phase 2 (Complete):** `PersonalDeck.Desktop` Windows Tray Agent, embedded Kestrel + MessagePack SignalR (`/hubs/deck`), DPAPI secret protection, QR pairing, allowlisted Windows executors (`SendInput`, `SystemControl`, `LaunchApp`, `RunAllowlistedScript`, `MultiStepMacro`), bounded `ActionExecutionChannel` + `ActionExecutionWorker`, LAN UDP discovery beacon, and unit/integration/security/latency tests implemented and verified.
-- **Phase 3 (Complete):** `PersonalDeck.Mobile` (.NET MAUI 10 Android) 60 FPS Deck Grid UI, `MultiHostSignalRManager` (persistent WebSockets + MessagePack, O(1) active-host switching), `QrPairingService` + `PinnedTlsHandlerFactory` + Android Keystore `MauiSecureTokenVault`, `MobileProfileCacheService` (SQLite + in-memory hot cache + ETag sync), and `PersonalDeck.Mobile.Tests` implemented and verified. Physical Android device verification pending device attachment via ADB/Wi-Fi.
-- **Phase 4 (Complete):** `PersonalDeck.Web` (Blazor InteractiveServer + PWA, Dark/Light themes, Drag-and-Drop Designer + Mobile Preview, Actions/Macros Manager, Devices/QR Pairing, Versioned Sync/Import/Export) hosted inside `PersonalDeck.Desktop` (normal mode with `LocalAdminOrDevice` policy + Antiforgery) and `PersonalDeck.Server` (optional standalone host), verified via integration and security tests.
-- **Phase 5 (Complete):** Idempotent `DefaultProfileSeeder` (all 7 initial profiles), `BluetoothRfcommHostService` + `BluetoothRfcommTransportChannel` + `RfcommFrameCodec` (MessagePack over length-prefixed RFCOMM), Wi-Fi/Bluetooth failover inside `HostConnectionSession`, and full solution verification.
-
----
-
-## Bluetooth & Hybrid Transport Feasibility Findings (Phase 2)
-- **Bluetooth RFCOMM (SPP / Custom UUID):** Technically feasible between Windows (`Windows.Devices.Bluetooth.Rfcomm` or `32feet.NET`) and Android (`BluetoothSocket`), providing a raw stream (~15–40ms typical latency). Requires OS-level Bluetooth pairing, Android `BLUETOOTH_CONNECT` runtime permission (API 31+), and a custom SignalR `ConnectionContext` stream adapter (SignalR does not run over RFCOMM out of the box).
-- **BLE GATT:** Unsuitable for general SignalR/MessagePack framing due to 20–512 byte MTU limits and request/response overhead.
-- **Current Status:** `TransportKind` (`Usb`, `LanWifi`, `HybridWifiBluetooth`, `Bluetooth`, `PrivateVpn`) and `ITransportSelector` are implemented in `Core`/`Application`. `LanWifi`, `Usb` (`127.0.0.1` via `adb reverse`), and `PrivateVpn` are supported in Phase 2 Kestrel/SignalR; `Bluetooth` and `HybridWifiBluetooth` remain abstracted until an Android-side RFCOMM PoC in Phase 3.
+1. `src/PersonalDeck.Contracts/Hubs/IPersonalDeckHub.cs`: everything the phone can ask the laptop to do.
+2. `src/PersonalDeck.Desktop/Hubs/PersonalDeckHub.cs`: how each request is checked and carried out.
+3. `src/PersonalDeck.Mobile/Services/Connectivity/HostConnectionSession.cs`: how the phone connects and retries.
+4. `tests/PersonalDeck.Desktop.IntegrationTests/CompanionHubTests.cs`: the permission rules, as executable examples.

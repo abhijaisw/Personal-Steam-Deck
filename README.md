@@ -10,19 +10,27 @@ phone checks on every connection.
 
 > Built for personal use. Free and open source under the [MIT License](LICENSE).
 
+<p align="center">
+  <img src="docs/images/deck-light.png" alt="Deck tab in light mode: Microsoft Teams buttons with icons" width="240">
+  <img src="docs/images/deck-dark.png" alt="Deck tab in dark mode" width="240">
+  <img src="docs/images/deck-edit.png" alt="Edit mode: pencil on each button and plus tiles on empty spots" width="240">
+</p>
+
 ## What you get
 
 The phone app has five tabs:
 
 | Tab | What it does |
 | :--- | :--- |
-| **Deck** | Grids of buttons, grouped into profiles (Teams, Development, Git, Docker, Windows controls, ...). Folders, colours, and a landscape layout. |
+| **Deck** | Grids of buttons with icons, grouped into profiles (Teams, Development, Git, Docker, Windows controls, ...). Folders, colours, a short vibration on each press, and a landscape layout. Tap **Edit** to add, change or remove buttons right on the phone. |
 | **Trackpad** | Use the phone as a touchpad and keyboard: move, click, scroll, drag, type text, send shortcuts (Alt+Tab, Win+D, Ctrl+C, ...). Copy the clipboard in either direction. |
 | **Monitor** | Live CPU, GPU, memory, network and disk use, plus the busiest apps. Lock, sleep, restart or shut down the laptop. |
 | **Media** | What is playing, play/pause/next/previous, volume, mute speakers and microphone. |
-| **Laptops** | Pair several laptops (for example work and home) and switch between them instantly. |
+| **Laptops** | Pair several laptops (for example work and home) and switch between them instantly. **Wake** a sleeping laptop (Wake-on-LAN; most laptops only wake this way over a network cable). |
 
-The phone follows its light or dark theme and works in portrait and landscape.
+The phone follows its light or dark theme and works in portrait and landscape. Any button can
+be pinned to the phone's home screen (**Edit** → button → **Add to home screen**), so one tap on
+the home screen runs it without opening the deck first.
 
 On the laptop, a small tray app hosts the connection, a web dashboard for editing buttons
 and profiles (`https://localhost:5190`), and the QR code for pairing.
@@ -41,14 +49,20 @@ Trackpad, Monitor and Media need Wi-Fi, USB or VPN; Bluetooth carries deck butto
 
 ## Requirements
 
-- **Laptop:** Windows 10 or 11 (x64) with the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+- **Laptop:** Windows 10 or 11 (x64). Nothing else to install when you use the download.
 - **Phone:** Android 5.0 or newer.
-- **To build the phone app:** the .NET `maui-android` workload (`dotnet workload install maui-android`)
-  and the Android SDK with `adb` (Visual Studio or Android Studio install both).
+- **Only to build from source:** the [.NET 10 SDK](https://dotnet.microsoft.com/download), the
+  `maui-android` workload (`dotnet workload install maui-android`) and the Android SDK with `adb`.
 
 ## Quick start
 
 ### 1. Run the laptop app
+
+Download `PersonalDeck-laptop-<version>-win-x64.zip` from the
+[latest release](https://github.com/abhijaisw/Personal-Steam-Deck/releases/latest), unzip it
+anywhere and run `PersonalDeck.Desktop.exe`. It includes .NET, so nothing else is needed.
+
+From source instead:
 
 ```powershell
 git clone https://github.com/abhijaisw/Personal-Steam-Deck.git
@@ -61,7 +75,11 @@ Firewall on **Private** networks (TCP 5190 for the connection, UDP 5191 for disc
 
 ### 2. Install the phone app
 
-Turn on **USB debugging** on the phone, connect it by USB, then:
+Open the [latest release](https://github.com/abhijaisw/Personal-Steam-Deck/releases/latest) on
+the phone, download `PersonalDeck-phone-<version>.apk` and open it. Android asks once to allow
+installs from your browser.
+
+From source instead: turn on **USB debugging** on the phone, connect it by USB, then:
 
 ```powershell
 dotnet build src\PersonalDeck.Mobile\PersonalDeck.Mobile.csproj -f net10.0-android -c Release -t:Run
@@ -85,12 +103,16 @@ Monitor, Media and Deck buttons work without it.
 
 - **Edit buttons and profiles** in the dashboard at `https://localhost:5190` (Designer page).
   Your browser will warn about the self-signed certificate; that is expected for a local app.
+- **Edit buttons on the phone:** tap **Edit** on the Deck tab, then a button to change its
+  label, action, icon and colour, or a **+** tile to add one.
+- **Use the example scripts:** the starter profiles (My Project, Web API, Git, Docker) run the
+  scripts in [`scripts/`](scripts). Run `scripts\install-examples.ps1` (in the zip too) to copy
+  them to `C:\PersonalDeck\Scripts\`, set your project folder and URLs in `settings.json` there,
+  then press **Enable** next to each one on the dashboard's Actions page.
 - **Run your own scripts:** put `.ps1`, `.cmd` or `.bat` files in `C:\PersonalDeck\Scripts\`
-  and add them on the dashboard's Actions page. Only scripts you allowlist can run, and an
-  optional SHA-256 check stops a changed script from running. The phone can never send a raw
-  command or a path.
-- The starter profiles (My Project, Web API, Git, Docker) point at example scripts and start
-  **disabled** until you create those scripts and enable them.
+  and add them on the Actions page. Only scripts you allowlist can run, and **Enable** records
+  the file's SHA-256 hash, so a script that changes afterwards will not run until you enable it
+  again. The phone can never send a raw command or a path.
 - **Settings** such as the port live in `src/PersonalDeck.Desktop/appsettings.json`
   (see [docs/windows-agent-setup.md](docs/windows-agent-setup.md)).
 
@@ -119,6 +141,7 @@ src/
   PersonalDeck.Server          Optional standalone dashboard host
   PersonalDeck.Mobile          .NET MAUI Android app
 tests/                         xUnit tests for every layer
+scripts/                       Example scripts for the starter buttons
 docs/                          Architecture, setup and build guides
 ```
 

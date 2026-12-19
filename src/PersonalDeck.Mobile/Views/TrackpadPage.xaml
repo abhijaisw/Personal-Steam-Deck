@@ -17,7 +17,7 @@
             <Label Text="{Binding Status}" IsVisible="{Binding HasStatus}" Style="{StaticResource Muted}" />
         </VerticalStackLayout>
 
-        <!-- Pad: drag to move, tap to click, double-tap to double-click. Right strip scrolls. -->
+        <!-- Pad: drag to move, tap to click (two quick taps are a double-click on Windows). Only a single-tap recognizer, so taps are not held back waiting for a second one. Right strip scrolls. -->
         <Grid x:Name="PadPane" RowDefinitions="*,Auto" RowSpacing="10">
         <Grid ColumnDefinitions="*,56" ColumnSpacing="8">
             <Border x:Name="Pad"
@@ -27,7 +27,6 @@
                 <Border.GestureRecognizers>
                     <PanGestureRecognizer PanUpdated="OnPadPanned" />
                     <TapGestureRecognizer NumberOfTapsRequired="1" Command="{Binding LeftClickCommand}" />
-                    <TapGestureRecognizer NumberOfTapsRequired="2" Command="{Binding DoubleClickCommand}" />
                 </Border.GestureRecognizers>
                 <Label Text="Drag to move · Tap to click"
                        Style="{StaticResource Muted}"

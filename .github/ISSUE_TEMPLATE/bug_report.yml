@@ -1,0 +1,37 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Trackpad tab
+        2. ...
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How was the phone connected?
+      multiple: true
+      options: [Wi-Fi, USB (adb reverse), Bluetooth, Wi-Fi + Bluetooth, VPN, Not sure]
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: PersonalDeck 1.0.0, Windows 11 23H2, Pixel 7 on Android 14
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error messages
+      description: The laptop agent's console output or the message the phone showed. Remove anything private first.
+      render: text

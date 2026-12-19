@@ -76,7 +76,10 @@
                              @ondragover:preventDefault="true"
                              @ondrop="() => OnDrop(row, col)"
                              @onclick="() => SelectOrCreateCell(row, col)">
-                            @(btn?.Label ?? $"+ ({row},{col})")
+                            <span style="display:flex;flex-direction:column;align-items:center;gap:4px">
+                                <DeckIcon Name="@btn?.Style.IconName" />
+                                @(btn?.Label ?? $"+ ({row},{col})")
+                            </span>
                         </div>
                     }
                 }
@@ -105,6 +108,23 @@
                         <div>
                             <label class="pd-stat-label">Text Color</label>
                             <input type="color" class="pd-input" @bind="_btnFg" style="height:38px" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="pd-stat-label">Icon</label>
+                        <div role="radiogroup" aria-label="Button icon" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px">
+                            <button type="button" role="radio" aria-checked="@(string.IsNullOrEmpty(_btnIcon))" title="No icon"
+                                    class="pd-btn" style="padding:6px;@(string.IsNullOrEmpty(_btnIcon) ? "outline:2px solid var(--accent, #6366f1)" : "")"
+                                    @onclick="@(() => _btnIcon = string.Empty)">–</button>
+                            @foreach (var icon in DeckIcons.All.Keys)
+                            {
+                                var name = icon;
+                                <button type="button" role="radio" aria-checked="@(_btnIcon == name)" title="@name" aria-label="@name"
+                                        class="pd-btn" style="padding:6px;display:flex;justify-content:center;@(_btnIcon == name ? "outline:2px solid var(--accent, #6366f1)" : "")"
+                                        @onclick="@(() => _btnIcon = name)">
+                                    <DeckIcon Name="@name" Size="18" />
+                                </button>
+                            }
                         </div>
                     </div>
                     <div>
@@ -148,7 +168,10 @@
                     {
                         var btn = GetButtonAt(r, c);
                         <div style="min-height:54px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:600;padding:4px;text-align:center;background:@(btn?.Style.BackgroundHex ?? "#0f172a");color:@(btn?.Style.ForegroundHex ?? "#475569");border:1px solid #334155;">
-                            @(btn?.Label ?? "")
+                            <span style="display:flex;flex-direction:column;align-items:center;gap:2px">
+                                <DeckIcon Name="@btn?.Style.IconName" Size="16" />
+                                @(btn?.Label ?? "")
+                            </span>
                         </div>
                     }
                 }
@@ -173,6 +196,7 @@
     private string _btnFg = "#f8fafc";
     private string _btnActionId = string.Empty;
     private string _btnFolderId = string.Empty;
+    private string _btnIcon = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -267,6 +291,7 @@
         _btnFg = existing.Style.ForegroundHex;
         _btnActionId = existing.ActionId ?? string.Empty;
         _btnFolderId = existing.TargetFolderId ?? string.Empty;
+        _btnIcon = existing.Style.IconName ?? string.Empty;
     }
 
     private void ApplyButtonEdits()
@@ -275,7 +300,12 @@
         var updated = _selectedButton with
         {
             Label = string.IsNullOrWhiteSpace(_btnLabel) ? "Button" : _btnLabel.Trim(),
-            Style = _selectedButton.Style with { BackgroundHex = _btnBg, ForegroundHex = _btnFg },
+            Style = _selectedButton.Style with
+            {
+                BackgroundHex = _btnBg,
+                ForegroundHex = _btnFg,
+                IconName = string.IsNullOrEmpty(_btnIcon) ? null : _btnIcon
+            },
             ActionId = string.IsNullOrWhiteSpace(_btnActionId) ? null : _btnActionId,
             TargetFolderId = string.IsNullOrWhiteSpace(_btnFolderId) ? null : _btnFolderId
         };

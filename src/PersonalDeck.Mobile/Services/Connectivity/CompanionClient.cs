@@ -1,3 +1,4 @@
+using PersonalDeck.Contracts.Profiles;
 using PersonalDeck.Contracts.Hubs;
 using PersonalDeck.Contracts.Messages;
 
@@ -39,6 +40,12 @@ public sealed class CompanionClient(MultiHostSignalRManager connections)
     public Task SetClipboardAsync(string text) => Session.InvokeHubAsync(nameof(IPersonalDeckHub.SetClipboardAsync), [text]);
     public Task<string?> GetClipboardAsync() => Session.InvokeHubAsync<string?>(nameof(IPersonalDeckHub.GetClipboardAsync), []);
     public Task PowerAsync(PowerAction action) => Session.InvokeHubAsync(nameof(IPersonalDeckHub.PowerAsync), [action]);
+
+    public Task SaveButtonAsync(string profileId, string? folderId, ButtonDto button)
+        => Session.InvokeHubAsync(nameof(IPersonalDeckHub.SaveButtonAsync), [profileId, folderId, button]);
+
+    public Task DeleteButtonAsync(string profileId, string? folderId, string buttonId)
+        => Session.InvokeHubAsync(nameof(IPersonalDeckHub.DeleteButtonAsync), [profileId, folderId, buttonId]);
 
     /// <summary>Strips SignalR's "An unexpected error occurred invoking 'X' on the server. HubException: " prefix.</summary>
     public static string Describe(Exception ex)

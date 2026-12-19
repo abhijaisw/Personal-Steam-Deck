@@ -7,6 +7,8 @@ using PersonalDeck.Application.Pairing;
 using PersonalDeck.Contracts.Hubs;
 using PersonalDeck.Contracts.Messages;
 using PersonalDeck.Contracts.Pairing;
+using PersonalDeck.Contracts.Profiles;
+using PersonalDeck.Core.Interfaces;
 using PersonalDeck.Core.Enums;
 using PersonalDeck.Core.ValueObjects;
 using PersonalDeck.Desktop.Companion;
@@ -49,6 +51,33 @@ public sealed class CompanionHubTests : IClassFixture<DesktopHostFactory>
         await hub.InvokeAsync(nameof(IPersonalDeckHub.SetVolumeAsync), 150);
         await hub.InvokeAsync(nameof(IPersonalDeckHub.SendMediaCommandAsync), MediaCommand.Next);
         Assert.Equal(["volume:100", "media:Next"], _factory.Pc.Calls);
+    }
+
+    [Fact]
+    public async Task PhoneEditsADeckButton_SavedValidatedAndRemovable()
+    {
+        await using var hub = await ConnectAsync("deck-editor");
+        var profiles = _factory.Services.GetRequiredService<IProfileRepository>();
+        var before = (await profiles.GetAllAsync()).First(p => p.RootButtons.Count < p.Grid.Rows * p.Grid.Columns);
+        var actionId = before.RootButtons.First(b => b.ActionId is not null).ActionId;
+        var (row, col) = Enumerable.Range(0, before.Grid.Rows * before.Grid.Columns)
+            .Select(i => (i / before.Grid.Columns, i % before.Grid.Columns))
+            .First(spot => !before.RootButtons.Any(b => (b.Row, b.Column) == spot));
+        var button = new ButtonDto("phone1", row, col, "From phone", new ButtonStyleDto("#0F766E", "#FFFFFF", "star", null, 14), actionId, null, null, 1, 1);
+
+        await hub.InvokeAsync(nameof(IPersonalDeckHub.SaveButtonAsync), before.ProfileId, null, button);
+
+        var saved = await profiles.GetByIdAsync(before.ProfileId);
+        Assert.Equal("star", saved!.RootButtons.Single(b => b.ButtonId == "phone1").Style.IconName);
+        Assert.Equal(before.Version + 1, saved.Version);
+
+        var unknownAction = button with { ButtonId = "phone2", ActionId = "format-c" };
+        var refused = await Assert.ThrowsAsync<HubException>(() =>
+            hub.InvokeAsync(nameof(IPersonalDeckHub.SaveButtonAsync), before.ProfileId, null, unknownAction));
+        Assert.Contains("does not exist", refused.Message);
+
+        await hub.InvokeAsync(nameof(IPersonalDeckHub.DeleteButtonAsync), before.ProfileId, null, "phone1");
+        Assert.DoesNotContain((await profiles.GetByIdAsync(before.ProfileId))!.RootButtons, b => b.ButtonId == "phone1");
     }
 
     [Fact]

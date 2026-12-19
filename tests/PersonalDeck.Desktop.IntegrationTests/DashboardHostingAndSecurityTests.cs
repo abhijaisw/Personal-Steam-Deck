@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using PersonalDeck.Core.Entities;
 using PersonalDeck.Core.Enums;
+using PersonalDeck.Core.Interfaces;
 using PersonalDeck.Core.ValueObjects;
 using PersonalDeck.Web.Services;
 
@@ -71,6 +72,44 @@ public sealed class DashboardHostingAndSecurityTests : IClassFixture<DesktopHost
                 MacroSteps: [new MacroStep("teams.mute", 50)]),
             new AllowlistEntry("good.macro", "Good Macro", ActionKind.MultiStepMacro, "macro"));
         Assert.True(goodMacro.Success);
+    }
+
+    [Fact]
+    public async Task EnableAction_PinsScriptHash_RefusesMissingFiles_AndReenablesOtherActions()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var dashboard = scope.ServiceProvider.GetRequiredService<DashboardService>();
+        var allowlist = scope.ServiceProvider.GetRequiredService<IAllowlistRepository>();
+        var actions = scope.ServiceProvider.GetRequiredService<IActionRepository>();
+        var script = Path.Combine(Path.GetTempPath(), $"pd-{Guid.NewGuid():N}.ps1");
+        await File.WriteAllTextAsync(script, "Write-Output 'hi'");
+        try
+        {
+            await actions.UpsertAsync(new DeckAction("test.script", "Test", ActionKind.RunAllowlistedScript, "test.script"));
+            await allowlist.UpsertAsync(new AllowlistEntry("test.script", "Test", ActionKind.RunAllowlistedScript, script, IsEnabled: false));
+
+            var result = await dashboard.EnableActionAsync("test.script");
+
+            Assert.True(result.Success, result.ErrorMessage);
+            var expected = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(script))).ToLowerInvariant();
+            var entry = await allowlist.GetByActionIdAsync("test.script");
+            Assert.True(entry!.IsEnabled);
+            Assert.Equal(expected, entry.ExpectedSha256);
+            Assert.Equal(expected, (await actions.GetByIdAsync("test.script"))!.ScriptSha256);
+
+            File.Delete(script);
+            Assert.False((await dashboard.EnableActionAsync("test.script")).Success); // script file gone
+
+            await dashboard.DisableActionAsync("teams.mute");
+            Assert.False((await allowlist.GetByActionIdAsync("teams.mute"))!.IsEnabled);
+            Assert.True((await dashboard.EnableActionAsync("teams.mute")).Success); // other kinds just turn back on
+            Assert.True((await allowlist.GetByActionIdAsync("teams.mute"))!.IsEnabled);
+        }
+        finally
+        {
+            File.Delete(script);
+            await dashboard.DeleteActionAsync("test.script");
+        }
     }
 
     [Fact]

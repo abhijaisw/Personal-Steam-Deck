@@ -71,6 +71,7 @@
                 <th>Name</th>
                 <th>Kind</th>
                 <th>Target</th>
+                <th>Status</th>
                 <th></th>
             </tr>
         </thead>
@@ -83,7 +84,17 @@
                     <td>@a.DisplayName</td>
                     <td>@a.Kind</td>
                     <td><code>@(entry?.ExecutableOrCommand ?? "-")</code></td>
-                    <td>
+                    <td>@(entry?.IsEnabled == true ? "On" : "Off")</td>
+                    <td style="display:flex;gap:0.4rem">
+                        @if (entry is { IsEnabled: false })
+                        {
+                            <button type="button" class="pd-btn pd-btn-primary" title="Turns the action on (a script's file is checked and its hash recorded)"
+                                    @onclick="() => EnableAsync(a.ActionId)">Enable</button>
+                        }
+                        else if (entry is { IsEnabled: true })
+                        {
+                            <button type="button" class="pd-btn" @onclick="() => DisableAsync(a.ActionId)">Disable</button>
+                        }
                         <button type="button" class="pd-btn pd-btn-danger" @onclick="() => DeleteActionAsync(a.ActionId)">Delete</button>
                     </td>
                 </tr>
@@ -157,6 +168,24 @@
         _command = string.Empty;
         _sha256 = string.Empty;
         _macroStepsText = string.Empty;
+        await LoadAsync();
+    }
+
+    private async Task EnableAsync(string actionId)
+    {
+        _errorMessage = string.Empty;
+        _successMessage = string.Empty;
+        var result = await Dashboard.EnableActionAsync(actionId);
+        if (result.Success)
+            _successMessage = $"Enabled '{actionId}'. If you edit the script later, enable it again here.";
+        else
+            _errorMessage = result.ErrorMessage ?? "Could not enable the action.";
+        await LoadAsync();
+    }
+
+    private async Task DisableAsync(string actionId)
+    {
+        await Dashboard.DisableActionAsync(actionId);
         await LoadAsync();
     }
 

@@ -71,6 +71,21 @@ public static class MauiProgram
                 _ = connManager.ConnectAllAsync();
         };
 
+        // A laptop can come back on its own (agent restart, waking from sleep), and SignalR stops retrying after
+        // a few seconds, so keep trying while the app is open and a laptop is offline.
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+            while (await timer.WaitForNextTickAsync().ConfigureAwait(false))
+            {
+                if (PollingViewModel.IsAppInBackground
+                    || !connManager.Sessions.Any(s => s.NeedsReconnect))
+                    continue;
+                try { await connManager.ConnectAllAsync().ConfigureAwait(false); }
+                catch (Exception) { /* next tick tries again */ }
+            }
+        });
+
         return mauiApp;
     }
 }

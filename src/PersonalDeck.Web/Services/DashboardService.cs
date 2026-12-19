@@ -101,18 +101,8 @@ public sealed class DashboardService
     public Task<IReadOnlyList<DeckProfile>> GetProfilesAsync(CancellationToken ct = default)
         => _profiles.GetAllAsync(ct);
 
-    public async Task SaveProfileAsync(DeckProfile profile, CancellationToken ct = default)
-    {
-        var dto = ProfileMapper.ToDto(profile);
-        var hash = ConfigPortabilityService.ComputeBundleETag([dto], []);
-        var updated = profile with
-        {
-            Version = profile.Version + 1,
-            UpdatedUtc = _clock.UtcNow,
-            ContentHash = hash
-        };
-        await _profiles.UpsertAsync(updated, ct).ConfigureAwait(false);
-    }
+    public Task SaveProfileAsync(DeckProfile profile, CancellationToken ct = default)
+        => _profiles.UpsertAsync(ProfileEditor.Stamp(profile, _clock.UtcNow), ct);
 
     public Task DeleteProfileAsync(string profileId, CancellationToken ct = default)
         => _profiles.DeleteAsync(profileId, ct);
@@ -179,6 +169,39 @@ public sealed class DashboardService
         await _allowlist.UpsertAsync(allowlistEntry, ct).ConfigureAwait(false);
         await _actions.UpsertAsync(action, ct).ConfigureAwait(false);
         return new ActionSaveResult(true);
+    }
+
+    /// <summary>
+    /// Turns an action on. A script action also pins the SHA-256 of the script as it is now on disk: editing the
+    /// script later changes its hash, so it stops running until it is enabled again here.
+    /// </summary>
+    public async Task<ActionSaveResult> EnableActionAsync(string actionId, CancellationToken ct = default)
+    {
+        var entry = await _allowlist.GetByActionIdAsync(actionId, ct).ConfigureAwait(false);
+        var action = await _actions.GetByIdAsync(actionId, ct).ConfigureAwait(false);
+        if (entry is null || action is null)
+            return new ActionSaveResult(false, "That action no longer exists.");
+        if (entry.Kind != ActionKind.RunAllowlistedScript)
+        {
+            await _allowlist.UpsertAsync(entry with { IsEnabled = true }, ct).ConfigureAwait(false);
+            return new ActionSaveResult(true);
+        }
+        if (!File.Exists(entry.ExecutableOrCommand))
+            return new ActionSaveResult(false, $"Script not found: {entry.ExecutableOrCommand}. Copy the example scripts there first (scripts\\install-examples.ps1).");
+
+        string hash;
+        await using (var stream = File.OpenRead(entry.ExecutableOrCommand))
+            hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, ct).ConfigureAwait(false)).ToLowerInvariant();
+
+        await _allowlist.UpsertAsync(entry with { ExpectedSha256 = hash, IsEnabled = true }, ct).ConfigureAwait(false);
+        await _actions.UpsertAsync(action with { ScriptSha256 = hash }, ct).ConfigureAwait(false);
+        return new ActionSaveResult(true);
+    }
+
+    public async Task DisableActionAsync(string actionId, CancellationToken ct = default)
+    {
+        if (await _allowlist.GetByActionIdAsync(actionId, ct).ConfigureAwait(false) is { } entry)
+            await _allowlist.UpsertAsync(entry with { IsEnabled = false }, ct).ConfigureAwait(false);
     }
 
     public async Task DeleteActionAsync(string actionId, CancellationToken ct = default)

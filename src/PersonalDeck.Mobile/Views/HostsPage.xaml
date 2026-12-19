@@ -26,13 +26,18 @@
                                 <Label Text="{Binding HostName}" FontSize="17" FontAttributes="Bold" />
                                 <Label Grid.Row="1" Text="{Binding State}" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDarkTheme}}" />
                                 <Label Grid.Row="2" Text="{Binding EndpointSummary}" Style="{StaticResource Muted}" LineBreakMode="TailTruncation" />
-                                <Button Grid.Column="1"
-                                        Grid.RowSpan="3"
-                                        Text="Remove"
-                                        Style="{StaticResource DangerButton}"
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HostsViewModel}}, Path=RemoveHostCommand}"
-                                        CommandParameter="{Binding .}"
-                                        VerticalOptions="Center" />
+                                <VerticalStackLayout Grid.Column="1" Grid.RowSpan="3" Spacing="8" VerticalOptions="Center">
+                                    <Button Text="Wake"
+                                            IsVisible="{Binding CanWake}"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HostsViewModel}}, Path=WakeHostCommand}"
+                                            CommandParameter="{Binding .}"
+                                            SemanticProperties.Hint="Sends a Wake-on-LAN signal to turn the laptop on" />
+                                    <Button Text="Remove"
+                                            Style="{StaticResource DangerButton}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HostsViewModel}}, Path=RemoveHostCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </VerticalStackLayout>
                             </Grid>
                         </Border>
                     </DataTemplate>

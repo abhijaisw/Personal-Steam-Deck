@@ -72,6 +72,13 @@
                     </Border>
                     <Label Text="{Binding LatencySummary}" Style="{StaticResource Muted}" FontSize="12" />
                 </VerticalStackLayout>
+                <Button x:Name="EditButton"
+                        Text="{Binding EditText}"
+                        Command="{Binding ToggleEditCommand}"
+                        Style="{StaticResource SecondaryButton}"
+                        Padding="14,8"
+                        VerticalOptions="Center"
+                        SemanticProperties.Hint="Turns edit mode on or off. In edit mode, tap a button to change it or a plus to add one." />
             </Grid>
 
             <!-- Profiles: a row when tall, a column when wide (swapping one list's layout at runtime is unreliable). -->

@@ -75,6 +75,9 @@ public sealed partial class HostConnectionSession : IAsyncDisposable
     }
 
     private bool IsHubConnected => _connection?.State == HubConnectionState.Connected;
+
+    /// <summary>Wi-Fi/USB is down for a laptop that is still paired. Bluetooth can't tell: it looks connected until a send fails.</summary>
+    public bool NeedsReconnect => State != ConnectionState.Revoked && _connection?.State is null or HubConnectionState.Disconnected;
     private bool IsBluetoothConnected => _bluetooth?.State == ConnectionState.Connected;
 
     public async Task<bool> ConnectAsync(CancellationToken ct = default)

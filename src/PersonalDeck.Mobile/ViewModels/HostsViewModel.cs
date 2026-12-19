@@ -4,6 +4,7 @@ using PersonalDeck.Core.Entities;
 using PersonalDeck.Core.Enums;
 using PersonalDeck.Core.Interfaces;
 using PersonalDeck.Mobile.Services.Connectivity;
+using PersonalDeck.Mobile.Services.Platform;
 
 namespace PersonalDeck.Mobile.ViewModels;
 
@@ -20,8 +21,15 @@ public sealed class HostListItemViewModel : ObservableBase
     public ConnectionState State
     {
         get => _state;
-        set => SetProperty(ref _state, value);
+        set
+        {
+            if (SetProperty(ref _state, value))
+                OnPropertyChanged(nameof(CanWake));
+        }
     }
+
+    /// <summary>Offline, and the laptop told us its network card addresses while it was online.</summary>
+    public bool CanWake => State != ConnectionState.Connected && WakeTargets.Get(HostId).Count > 0;
 
     public string ActiveTransport
     {
@@ -46,6 +54,7 @@ public sealed class HostsViewModel : ObservableBase
     public ICommand RefreshCommand { get; }
     public ICommand ReconnectAllCommand { get; }
     public ICommand RemoveHostCommand { get; }
+    public ICommand WakeHostCommand { get; }
 
     public HostsViewModel(MultiHostSignalRManager connections, IDeviceStore deviceStore)
     {
@@ -55,6 +64,7 @@ public sealed class HostsViewModel : ObservableBase
         RefreshCommand = new Command(async () => await LoadAsync().ConfigureAwait(true));
         ReconnectAllCommand = new Command(async () => await _connections.ConnectAllAsync().ConfigureAwait(true));
         RemoveHostCommand = new Command<HostListItemViewModel>(async item => await RemoveAsync(item).ConfigureAwait(true));
+        WakeHostCommand = new Command<HostListItemViewModel>(async item => await WakeAsync(item).ConfigureAwait(true));
 
         _connections.HostStateChanged += (id, state, ep) =>
         {
@@ -85,6 +95,25 @@ public sealed class HostsViewModel : ObservableBase
                     session?.ActiveEndpoint?.Kind));
             }
         });
+    }
+
+    private async Task WakeAsync(HostListItemViewModel? item)
+    {
+        if (item is null)
+            return;
+
+        try
+        {
+            await WakeOnLan.SendAsync(WakeTargets.Get(item.HostId), item.Host.Endpoints.Select(e => e.Address)).ConfigureAwait(true);
+            await Shell.Current.DisplayAlertAsync("Wake sent",
+                $"Sent a wake signal to {item.HostName}. It can take a minute to come online. This works only if Wake-on-LAN is turned on for the laptop, usually over a cable on the same network.",
+                "OK").ConfigureAwait(true);
+            _ = _connections.ConnectAllAsync();
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync("Couldn't send wake signal", ex.Message, "OK").ConfigureAwait(true);
+        }
     }
 
     private async Task RemoveAsync(HostListItemViewModel? item)

@@ -1,0 +1,13 @@
+@* A built-in button icon (see DeckIcons). Renders nothing for an unknown or empty name. *@
+@if (DeckIcons.Find(Name) is { } path)
+{
+    <svg viewBox="0 0 24 24" width="@Size" height="@Size" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0">
+        <path d="@path" />
+    </svg>
+}
+
+@code {
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public int Size { get; set; } = 22;
+}

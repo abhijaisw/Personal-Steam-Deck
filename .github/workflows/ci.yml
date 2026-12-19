@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      # The test projects are listed one by one: building the whole solution would also build the Android app.
+      - name: Test
+        shell: pwsh
+        run: |
+          $failed = $false
+          Get-ChildItem tests -Recurse -Filter *.csproj | ForEach-Object {
+            dotnet test $_.FullName -c Release
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }
+
+  android:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+      - name: Build phone app
+        run: dotnet build src/PersonalDeck.Mobile/PersonalDeck.Mobile.csproj -f net10.0-android -c Release

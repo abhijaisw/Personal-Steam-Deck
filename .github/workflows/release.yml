@@ -1,0 +1,81 @@
+name: Release
+
+# Push a tag such as v1.2.0 to build both downloads and publish a GitHub Release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Read version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $v = $env:GITHUB_REF_NAME -replace '^v', ''
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Tag must look like v1.2.3, got $env:GITHUB_REF_NAME" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        shell: pwsh
+        run: |
+          Get-ChildItem tests -Recurse -Filter *.csproj | ForEach-Object {
+            dotnet test $_.FullName -c Release
+            if ($LASTEXITCODE -ne 0) { throw "Tests failed in $($_.Name)" }
+          }
+
+      - name: Build laptop app (no .NET install needed)
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          dotnet publish src/PersonalDeck.Desktop/PersonalDeck.Desktop.csproj -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o out/PersonalDeck
+          if ($LASTEXITCODE -ne 0) { throw "publish failed" }
+          Copy-Item scripts out/PersonalDeck/scripts -Recurse
+          Compress-Archive -Path out/PersonalDeck -DestinationPath "out/PersonalDeck-laptop-$env:VERSION-win-x64.zip"
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      # A release APK must always be signed with the same key, or phones cannot update it.
+      - name: Build phone app (signed APK)
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if (-not $env:ANDROID_KEYSTORE_BASE64) { throw "Add the ANDROID_KEYSTORE_* secrets first (see CONTRIBUTING.md, 'Releases')." }
+          $keystore = Join-Path $env:RUNNER_TEMP 'release.keystore'
+          [IO.File]::WriteAllBytes($keystore, [Convert]::FromBase64String($env:ANDROID_KEYSTORE_BASE64))
+          dotnet publish src/PersonalDeck.Mobile/PersonalDeck.Mobile.csproj -f net10.0-android -c Release `
+            -p:AndroidPackageFormats=apk `
+            -p:ApplicationDisplayVersion=$env:VERSION -p:ApplicationVersion=$env:GITHUB_RUN_NUMBER `
+            -p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$keystore `
+            -p:AndroidSigningKeyAlias=$env:ANDROID_KEY_ALIAS `
+            -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD `
+            -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD `
+            -o out/apk
+          if ($LASTEXITCODE -ne 0) { throw "APK build failed" }
+          $apk = Get-ChildItem out/apk -Filter *-Signed.apk | Select-Object -First 1
+          if (-not $apk) { throw "No signed APK produced" }
+          Copy-Item $apk.FullName "out/PersonalDeck-phone-$env:VERSION.apk"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            out/PersonalDeck-laptop-*.zip
+            out/PersonalDeck-phone-*.apk

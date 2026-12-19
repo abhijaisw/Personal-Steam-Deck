@@ -315,11 +315,6 @@ public sealed class TrackpadViewModel : PollingViewModel
         _client = client;
         LeftClickCommand = new Command(async () => await TryAsync(() => _client.MouseButtonAsync(MouseButtonKind.Left, MouseButtonAction.Click)));
         RightClickCommand = new Command(async () => await TryAsync(() => _client.MouseButtonAsync(MouseButtonKind.Right, MouseButtonAction.Click)));
-        DoubleClickCommand = new Command(async () => await TryAsync(async () =>
-        {
-            await _client.MouseButtonAsync(MouseButtonKind.Left, MouseButtonAction.Click);
-            await _client.MouseButtonAsync(MouseButtonKind.Left, MouseButtonAction.Click);
-        }));
         ToggleDragCommand = new Command(async () => await ToggleDragAsync());
         SendKeysCommand = new Command<string>(async keys => await TryAsync(() => _client.SendKeysAsync(keys)));
         SendTextCommand = new Command(async () => await SendTextAsync());
@@ -329,7 +324,6 @@ public sealed class TrackpadViewModel : PollingViewModel
 
     public ICommand LeftClickCommand { get; }
     public ICommand RightClickCommand { get; }
-    public ICommand DoubleClickCommand { get; }
     public ICommand ToggleDragCommand { get; }
     public ICommand SendKeysCommand { get; }
     public ICommand SendTextCommand { get; }

@@ -35,6 +35,13 @@ public interface IPersonalDeckHub
     ValueTask SetClipboardAsync(string text);
     ValueTask<string?> GetClipboardAsync();
     ValueTask PowerAsync(PowerAction action);
+
+    // Editing the deck from the phone: any paired phone. Buttons can only use actions already allowed on the laptop.
+    ValueTask SaveButtonAsync(string profileId, string? folderId, ButtonDto button);
+    ValueTask DeleteButtonAsync(string profileId, string? folderId, string buttonId);
+
+    // Wake-on-LAN: the laptop's network card addresses, so the phone can wake it later.
+    ValueTask<string[]> GetWakeAddressesAsync();
 }
 
 public interface IPersonalDeckClient

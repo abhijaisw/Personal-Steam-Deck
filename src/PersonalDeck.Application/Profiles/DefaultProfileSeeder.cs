@@ -119,47 +119,47 @@ public sealed class DefaultProfileSeeder
         return
         [
             CreateProfile("teams", "Microsoft Teams", "Meeting controls", 0, now,
-                Btn("t1", 0, 0, "Mute", "#4F46E5", "teams.mute"),
-                Btn("t2", 0, 1, "Camera", "#4F46E5", "teams.camera"),
-                Btn("t3", 0, 2, "Raise Hand", "#7C3AED", "teams.raise_hand"),
-                Btn("t4", 1, 0, "Share Screen", "#0284C7", "teams.share_screen"),
-                Btn("t5", 1, 1, "Leave Call", "#DC2626", "teams.leave")),
+                Btn("t1", 0, 0, "Mute", "#4F46E5", "teams.mute", "mic-off"),
+                Btn("t2", 0, 1, "Camera", "#4F46E5", "teams.camera", "video"),
+                Btn("t3", 0, 2, "Raise Hand", "#7C3AED", "teams.raise_hand", "hand"),
+                Btn("t4", 1, 0, "Share Screen", "#0284C7", "teams.share_screen", "share"),
+                Btn("t5", 1, 1, "Leave Call", "#DC2626", "teams.leave", "hang-up")),
 
             CreateProfile("development", "Development", "IDE & AI tools", 1, now,
-                Btn("d1", 0, 0, "Visual Studio", "#6D28D9", "dev.visualstudio"),
-                Btn("d2", 0, 1, "VS Code", "#0284C7", "dev.vscode"),
-                Btn("d3", 0, 2, "Claude Code", "#D97706", "dev.claudecode"),
-                Btn("d4", 1, 0, "Antigravity", "#0EA5E9", "dev.antigravity")),
+                Btn("d1", 0, 0, "Visual Studio", "#6D28D9", "dev.visualstudio", "code"),
+                Btn("d2", 0, 1, "VS Code", "#0284C7", "dev.vscode", "code"),
+                Btn("d3", 0, 2, "Claude Code", "#D97706", "dev.claudecode", "terminal"),
+                Btn("d4", 1, 0, "Antigravity", "#0EA5E9", "dev.antigravity", "launch")),
 
             CreateProfile("git", "Git / GitHub", "Source control", 2, now,
-                Btn("g1", 0, 0, "Git Status", "#1E293B", "git.status"),
-                Btn("g2", 0, 1, "Git Pull", "#0284C7", "git.pull"),
-                Btn("g3", 0, 2, "Git Commit", "#16A34A", "git.commit"),
-                Btn("g4", 1, 0, "Git Push", "#D97706", "git.push")),
+                Btn("g1", 0, 0, "Git Status", "#1E293B", "git.status", "branch"),
+                Btn("g2", 0, 1, "Git Pull", "#0284C7", "git.pull", "download"),
+                Btn("g3", 0, 2, "Git Commit", "#16A34A", "git.commit", "check"),
+                Btn("g4", 1, 0, "Git Push", "#D97706", "git.push", "upload")),
 
             CreateProfile("docker", "Docker", "Container controls", 3, now,
-                Btn("dk1", 0, 0, "Start", "#16A34A", "docker.start"),
-                Btn("dk2", 0, 1, "Stop", "#DC2626", "docker.stop"),
-                Btn("dk3", 0, 2, "Logs", "#0284C7", "docker.logs"),
-                Btn("dk4", 1, 0, "Restart", "#D97706", "docker.restart")),
+                Btn("dk1", 0, 0, "Start", "#16A34A", "docker.start", "play"),
+                Btn("dk2", 0, 1, "Stop", "#DC2626", "docker.stop", "stop"),
+                Btn("dk3", 0, 2, "Logs", "#0284C7", "docker.logs", "logs"),
+                Btn("dk4", 1, 0, "Restart", "#D97706", "docker.restart", "refresh")),
 
             CreateProfile("my-project", "My Project", "Open, build & test a project", 4, now,
-                Btn("mp1", 0, 0, "Open", "#1E293B", "project.open"),
-                Btn("mp2", 0, 1, "Build", "#0284C7", "project.build"),
-                Btn("mp3", 0, 2, "Test", "#16A34A", "project.test")),
+                Btn("mp1", 0, 0, "Open", "#1E293B", "project.open", "folder"),
+                Btn("mp2", 0, 1, "Build", "#0284C7", "project.build", "build"),
+                Btn("mp3", 0, 2, "Test", "#16A34A", "project.test", "check")),
 
             CreateProfile("web-api", "Web API", "Local API, Swagger & dashboard", 5, now,
-                Btn("api1", 0, 0, "Open API", "#1E293B", "api.open"),
-                Btn("api2", 0, 1, "Swagger", "#16A34A", "api.swagger"),
-                Btn("api3", 0, 2, "Dashboard", "#0284C7", "api.dashboard")),
+                Btn("api1", 0, 0, "Open API", "#1E293B", "api.open", "globe"),
+                Btn("api2", 0, 1, "Swagger", "#16A34A", "api.swagger", "code"),
+                Btn("api3", 0, 2, "Dashboard", "#0284C7", "api.dashboard", "monitor")),
 
             CreateProfile("windows", "Windows Controls", "Volume, media & system", 6, now,
-                Btn("w1", 0, 0, "Screenshot", "#0284C7", "win.screenshot"),
-                Btn("w2", 0, 1, "Vol +", "#1E293B", "win.vol.up"),
-                Btn("w3", 0, 2, "Vol -", "#1E293B", "win.vol.down"),
-                Btn("w4", 1, 0, "Mute", "#D97706", "win.vol.mute"),
-                Btn("w5", 1, 1, "Play/Pause", "#16A34A", "win.media.playpause"),
-                Btn("w6", 1, 2, "Lock PC", "#DC2626", "win.lock"))
+                Btn("w1", 0, 0, "Screenshot", "#0284C7", "win.screenshot", "camera"),
+                Btn("w2", 0, 1, "Vol +", "#1E293B", "win.vol.up", "volume"),
+                Btn("w3", 0, 2, "Vol -", "#1E293B", "win.vol.down", "volume"),
+                Btn("w4", 1, 0, "Mute", "#D97706", "win.vol.mute", "mute"),
+                Btn("w5", 1, 1, "Play/Pause", "#16A34A", "win.media.playpause", "play"),
+                Btn("w6", 1, 2, "Lock PC", "#DC2626", "win.lock", "lock"))
         ];
     }
 
@@ -172,6 +172,6 @@ public sealed class DefaultProfileSeeder
         params DeckButton[] buttons)
         => new(id, name, desc, new GridLayout(3, 3), buttons, [], sort, 1, now, string.Empty);
 
-    private static DeckButton Btn(string id, int row, int col, string label, string bgHex, string actionId)
-        => new(id, row, col, label, new ButtonStyle(BackgroundHex: bgHex), ActionId: actionId);
+    private static DeckButton Btn(string id, int row, int col, string label, string bgHex, string actionId, string icon)
+        => new(id, row, col, label, new ButtonStyle(BackgroundHex: bgHex, IconName: icon), ActionId: actionId);
 }

@@ -1,0 +1,7 @@
+{
+  "projectPath": "C:\\Code\\MyProject",
+  "editor": "code",
+  "apiUrl": "https://localhost:5001",
+  "swaggerPath": "/swagger",
+  "dashboardUrl": "http://localhost:3000"
+}

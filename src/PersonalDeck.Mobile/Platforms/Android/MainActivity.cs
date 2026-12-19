@@ -1,8 +1,11 @@
 ﻿using Android.App;
+using Android.Content;
 using Android.Content.PM;
 using Android.Content.Res;
 using Android.OS;
 using AndroidX.Core.View;
+using PersonalDeck.Mobile.Platforms.Android;
+using PersonalDeck.Mobile.ViewModels;
 
 namespace PersonalDeck.Mobile;
 
@@ -13,6 +16,27 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnCreate(savedInstanceState);
         ApplySystemBars(Resources!.Configuration!);
+        if (savedInstanceState is null)
+            PressShortcutButton(Intent);
+    }
+
+    // The app is already open (single top) and a home-screen shortcut was tapped.
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        PressShortcutButton(intent);
+    }
+
+    private static void PressShortcutButton(Intent? intent)
+    {
+        if (HomeScreenShortcuts.Read(intent) is not { } target)
+            return;
+        if (IPlatformApplication.Current?.Services.GetService(typeof(DeckViewModel)) is not DeckViewModel deck)
+            return;
+
+        intent!.RemoveExtra(HomeScreenShortcuts.ExtraButtonId); // don't press again if Android re-delivers the intent
+        Shell.Current?.GoToAsync("//deck");
+        _ = deck.PressFromShortcutAsync(target.HostId, target.ProfileId, target.ButtonId);
     }
 
     public override void OnConfigurationChanged(Configuration newConfig)

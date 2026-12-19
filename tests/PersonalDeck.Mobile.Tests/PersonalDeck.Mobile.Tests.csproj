@@ -24,6 +24,8 @@
   <ItemGroup>
     <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Connectivity\HostConnectionSession.cs" Link="MobileServices\HostConnectionSession.cs" />
     <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Connectivity\MultiHostSignalRManager.cs" Link="MobileServices\MultiHostSignalRManager.cs" />
+    <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Connectivity\WakeOnLan.cs" Link="MobileServices\WakeOnLan.cs" />
+    <Compile Include="..\..\src\PersonalDeck.Mobile\ViewModels\ProfileSelection.cs" Link="MobileServices\ProfileSelection.cs" />
     <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Data\MobileProfileCacheService.cs" Link="MobileServices\MobileProfileCacheService.cs" />
     <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Pairing\QrPairingService.cs" Link="MobileServices\QrPairingService.cs" />
     <Compile Include="..\..\src\PersonalDeck.Mobile\Services\Security\ISecureTokenVault.cs" Link="MobileServices\ISecureTokenVault.cs" />

@@ -18,6 +18,7 @@ public sealed class MobileProfileCacheService
     public string? CachedETag { get; private set; }
 
     public IReadOnlyList<DeckProfile> Profiles => _cachedProfiles;
+    public IReadOnlyList<DeckAction> Actions => [.. _cachedActions.Values.OrderBy(a => a.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
 
     public MobileProfileCacheService(
         IProfileRepository profileRepository,

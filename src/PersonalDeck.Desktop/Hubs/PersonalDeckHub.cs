@@ -30,6 +30,10 @@ public sealed class PersonalDeckHub : Hub<IPersonalDeckClient>, IPersonalDeckHub
     private readonly IClock _clock;
     private readonly IPcController _pc;
     private readonly RemoteControlGate _remoteControl;
+    private readonly IActionRepository _actionRepository;
+
+    // One edit at a time, so two phones editing the same profile can't lose each other's change.
+    private static readonly SemaphoreSlim EditGate = new(1, 1);
 
     public PersonalDeckHub(
         ActionDispatchService dispatch,
@@ -41,8 +45,10 @@ public sealed class PersonalDeckHub : Hub<IPersonalDeckClient>, IPersonalDeckHub
         IOptions<DesktopAgentOptions> options,
         IClock clock,
         IPcController pc,
-        RemoteControlGate remoteControl)
+        RemoteControlGate remoteControl,
+        IActionRepository actionRepository)
     {
+        _actionRepository = actionRepository;
         _pc = pc;
         _remoteControl = remoteControl;
         _dispatch = dispatch;
@@ -181,6 +187,38 @@ public sealed class PersonalDeckHub : Hub<IPersonalDeckClient>, IPersonalDeckHub
     }
 
     public ValueTask PowerAsync(PowerAction action) => Control(() => _pc.Power(Defined(action)));
+
+    public ValueTask SaveButtonAsync(string profileId, string? folderId, ButtonDto button) =>
+        EditProfileAsync(profileId, (profile, actionIds) =>
+            ProfileEditor.UpsertButton(profile, folderId, ProfileMapper.ToEntity(button?.Style is null ? throw new HubException("Button is required.") : button), actionIds));
+
+    public ValueTask DeleteButtonAsync(string profileId, string? folderId, string buttonId) =>
+        EditProfileAsync(profileId, (profile, _) => ProfileEditor.RemoveButton(profile, folderId, buttonId));
+
+    public ValueTask<string[]> GetWakeAddressesAsync() => ValueTask.FromResult(Run(WakeOnLanInfo.GetMacAddresses));
+
+    private async ValueTask EditProfileAsync(string profileId, Func<Core.Entities.DeckProfile, ISet<string>, Core.Entities.DeckProfile> edit)
+    {
+        RequireNotRevoked();
+        var ct = Context.ConnectionAborted;
+        await EditGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var profile = await _profileRepository.GetByIdAsync(profileId, ct).ConfigureAwait(false)
+                ?? throw new HubException("That profile no longer exists on the laptop.");
+            var actionIds = (await _actionRepository.GetAllAsync(ct).ConfigureAwait(false)).Select(a => a.ActionId).ToHashSet(StringComparer.Ordinal);
+
+            Core.Entities.DeckProfile edited;
+            try { edited = edit(profile, actionIds); }
+            catch (ArgumentException ex) { throw new HubException(ex.Message); }
+
+            await _profileRepository.UpsertAsync(ProfileEditor.Stamp(edited, _clock.UtcNow), ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            EditGate.Release();
+        }
+    }
 
     private ValueTask Control(Action work)
     {
