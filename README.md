@@ -1,5 +1,8 @@
 # PersonalDeck
 
+[![CI](https://github.com/abhijaisw/Personal-Steam-Deck/actions/workflows/ci.yml/badge.svg)](https://github.com/abhijaisw/Personal-Steam-Deck/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Turn your Android phone into a stream-deck-style control pad for your Windows laptop.
 Tap a button on the phone and the laptop runs it: mute in Teams, open your IDE, run a
 script, control music, move the mouse, and more.
@@ -9,6 +12,7 @@ talks straight to the laptop over Wi-Fi, USB or Bluetooth, encrypted with a cert
 phone checks on every connection.
 
 > Built for personal use. Free and open source under the [MIT License](LICENSE).
+> Not affiliated with Valve or Elgato; "deck" just means a pad of buttons.
 
 <p align="center">
   <img src="docs/images/deck-light.png" alt="Deck tab in light mode: Microsoft Teams buttons with icons" width="240">
@@ -55,6 +59,9 @@ Trackpad, Monitor and Media need Wi-Fi, USB or VPN; Bluetooth carries deck butto
   `maui-android` workload (`dotnet workload install maui-android`) and the Android SDK with `adb`.
 
 ## Quick start
+
+> **Downloads** appear on the [Releases](https://github.com/abhijaisw/Personal-Steam-Deck/releases)
+> page from the first tagged version. Until then, use the "from source" steps below.
 
 ### 1. Run the laptop app
 
@@ -113,8 +120,20 @@ Monitor, Media and Deck buttons work without it.
   and add them on the Actions page. Only scripts you allowlist can run, and **Enable** records
   the file's SHA-256 hash, so a script that changes afterwards will not run until you enable it
   again. The phone can never send a raw command or a path.
-- **Settings** such as the port live in `src/PersonalDeck.Desktop/appsettings.json`
-  (see [docs/windows-agent-setup.md](docs/windows-agent-setup.md)).
+- **Settings** such as the port live in `appsettings.json` next to the laptop app
+  (`src/PersonalDeck.Desktop/appsettings.json` in the source; see
+  [docs/windows-agent-setup.md](docs/windows-agent-setup.md)).
+
+### Wake the laptop from the phone
+
+The phone remembers the laptop's network card while it is connected. When the laptop is
+asleep, its card shows a **Wake** button on the Laptops tab. For the laptop to react:
+
+1. Turn on **Wake on LAN** in the laptop's BIOS/UEFI settings (if it has the option).
+2. In Device Manager, open the network adapter → **Power Management**, tick
+   **Allow this device to wake the computer** and **Only allow a magic packet to wake the computer**.
+3. Use sleep rather than shut down, and keep phone and laptop on the same network. Most laptops
+   only wake this way over a network **cable**, not Wi-Fi.
 
 ## Security
 
@@ -125,8 +144,26 @@ Monitor, Media and Deck buttons work without it.
   disconnected immediately.
 - The certificate's private key and stored secrets are encrypted with Windows DPAPI.
 - Remote control (mouse, keyboard, clipboard, power) stays off until you turn it on.
+- A paired phone can edit deck buttons, but only to point them at actions that already exist on
+  the laptop. The laptop checks every edit (label, grid position, colours, icon, action).
+- Home-screen shortcuts carry a random key known only to the app, so other apps on the phone
+  can't use them to press buttons.
+- Script actions run only if the script's SHA-256 hash still matches the one recorded when
+  you pressed **Enable**.
 
-Only pair phones you own, and only run the agent on networks you trust.
+Only pair phones you own, and only run the agent on networks you trust. To report a
+vulnerability privately, see [SECURITY.md](SECURITY.md).
+
+## Troubleshooting
+
+| Problem | Try this |
+| :--- | :--- |
+| Phone can't find or reach the laptop | Same Wi-Fi network? Allow the app through Windows Firewall on **Private** networks (TCP 5190, UDP 5191). Or use USB with `adb reverse tcp:5190 tcp:5190`. |
+| Phone says Disconnected after the laptop restarts | It retries every 15 seconds while the app is open; tap **Reconnect** on the Laptops tab to try at once. |
+| Trackpad, keyboard or power buttons do nothing | Tick **Allow remote control from phones** in the tray menu. |
+| A script button does nothing | Check the Actions page: the script must exist and be **Enable**d. After editing a script, press **Enable** again. |
+| Browser warns about the dashboard's certificate | Expected: the certificate is self-signed and only used on your own machine. |
+| Phone shows "Connected · Bluetooth" but the laptop is off | Known issue: a dead Bluetooth link is only noticed on the next press. |
 
 ## Project layout
 
@@ -148,9 +185,13 @@ docs/                          Architecture, setup and build guides
 ## Build and test
 
 ```powershell
-dotnet build PersonalDeck.slnx
-dotnet test PersonalDeck.slnx
+dotnet test PersonalDeck.slnx    # builds everything, including the Android app (needs the maui-android workload)
 ```
+
+Without the Android workload, test the projects one by one, for example
+`dotnet test tests\PersonalDeck.Desktop.IntegrationTests`. CI runs every test project and
+builds the phone app on each push; pushing a `v1.2.3` tag builds both downloads and publishes
+a release (see [CONTRIBUTING.md](CONTRIBUTING.md#releases-maintainers)).
 
 More detail: [docs/build-and-install.md](docs/build-and-install.md) and
 [docs/architecture.md](docs/architecture.md).
@@ -158,7 +199,7 @@ More detail: [docs/build-and-install.md](docs/build-and-install.md) and
 ## Contributing
 
 Issues and pull requests are welcome. Please keep changes small, add a test for new logic,
-and run `dotnet test` before opening a pull request.
+and run the tests before opening a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
