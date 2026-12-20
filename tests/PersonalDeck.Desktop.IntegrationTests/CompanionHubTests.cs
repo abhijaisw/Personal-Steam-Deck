@@ -81,6 +81,31 @@ public sealed class CompanionHubTests : IClassFixture<DesktopHostFactory>
     }
 
     [Fact]
+    public async Task PhoneSavesWebsiteLists_ButCannotTurnOtherActionsIntoOne()
+    {
+        await using var hub = await ConnectAsync("websites");
+        var allowlist = _factory.Services.GetRequiredService<IAllowlistRepository>();
+
+        var id = await hub.InvokeAsync<string>(nameof(IPersonalDeckHub.SaveWebsitesAsync), null, "Work", "https://github.com\nhttps://mail.google.com");
+        var entry = await allowlist.GetByActionIdAsync(id);
+        Assert.Equal((ActionKind.OpenUrls, "https://github.com https://mail.google.com", true), (entry!.Kind, entry.ExecutableOrCommand, entry.IsEnabled));
+
+        Assert.Equal(id, await hub.InvokeAsync<string>(nameof(IPersonalDeckHub.SaveWebsitesAsync), id, "Work", "https://example.com"));
+        Assert.Equal("https://example.com", await hub.InvokeAsync<string>(nameof(IPersonalDeckHub.GetWebsitesAsync), id));
+
+        var badUrl = await Assert.ThrowsAsync<HubException>(() =>
+            hub.InvokeAsync<string>(nameof(IPersonalDeckHub.SaveWebsitesAsync), id, "Work", "file:///C:/Windows/System32/calc.exe"));
+        Assert.Contains("file:///", badUrl.Message);
+
+        // A phone must not be able to repoint an approved shortcut or script.
+        var hijack = await Assert.ThrowsAsync<HubException>(() =>
+            hub.InvokeAsync<string>(nameof(IPersonalDeckHub.SaveWebsitesAsync), "teams.mute", "Mute", "https://example.com"));
+        Assert.Contains("Only website lists", hijack.Message);
+        Assert.Equal(ActionKind.KeyboardShortcut, (await allowlist.GetByActionIdAsync("teams.mute"))!.Kind);
+        await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<string>(nameof(IPersonalDeckHub.GetWebsitesAsync), "teams.mute"));
+    }
+
+    [Fact]
     public async Task RemoteControlOn_ValidatesInputBeforeTouchingThePc()
     {
         Gate.IsEnabled = true;

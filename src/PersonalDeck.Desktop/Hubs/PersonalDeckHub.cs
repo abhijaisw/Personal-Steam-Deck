@@ -31,6 +31,7 @@ public sealed class PersonalDeckHub : Hub<IPersonalDeckClient>, IPersonalDeckHub
     private readonly IPcController _pc;
     private readonly RemoteControlGate _remoteControl;
     private readonly IActionRepository _actionRepository;
+    private readonly IAllowlistRepository _allowlist;
 
     // One edit at a time, so two phones editing the same profile can't lose each other's change.
     private static readonly SemaphoreSlim EditGate = new(1, 1);
@@ -46,8 +47,10 @@ public sealed class PersonalDeckHub : Hub<IPersonalDeckClient>, IPersonalDeckHub
         IClock clock,
         IPcController pc,
         RemoteControlGate remoteControl,
-        IActionRepository actionRepository)
+        IActionRepository actionRepository,
+        IAllowlistRepository allowlist)
     {
+        _allowlist = allowlist;
         _actionRepository = actionRepository;
         _pc = pc;
         _remoteControl = remoteControl;
@@ -194,6 +197,41 @@ public sealed class PersonalDeckHub : Hub<IPersonalDeckClient>, IPersonalDeckHub
 
     public ValueTask DeleteButtonAsync(string profileId, string? folderId, string buttonId) =>
         EditProfileAsync(profileId, (profile, _) => ProfileEditor.RemoveButton(profile, folderId, buttonId));
+
+    public async ValueTask<string> SaveWebsitesAsync(string? actionId, string name, string urls)
+    {
+        RequireNotRevoked();
+        name = name?.Trim() ?? string.Empty;
+        if (name.Length is 0 or > ProfileEditor.MaxLabelLength)
+            throw new HubException($"Give the website list a name of 1-{ProfileEditor.MaxLabelLength} characters.");
+        if (!UrlList.TryParse(urls, out var list, out var error))
+            throw new HubException(error);
+
+        var ct = Context.ConnectionAborted;
+        await EditGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (actionId is null)
+                actionId = "web." + Guid.NewGuid().ToString("N")[..8];
+            else if ((await _allowlist.GetByActionIdAsync(actionId, ct).ConfigureAwait(false))?.Kind != ActionKind.OpenUrls)
+                throw new HubException("Only website lists can be changed from the phone.");
+
+            await _allowlist.UpsertAsync(new Core.Entities.AllowlistEntry(actionId, name, ActionKind.OpenUrls, string.Join(' ', list)), ct).ConfigureAwait(false);
+            await _actionRepository.UpsertAsync(new Core.Entities.DeckAction(actionId, name, ActionKind.OpenUrls, actionId), ct).ConfigureAwait(false);
+            return actionId;
+        }
+        finally
+        {
+            EditGate.Release();
+        }
+    }
+
+    public async ValueTask<string> GetWebsitesAsync(string actionId)
+    {
+        RequireNotRevoked();
+        var entry = await _allowlist.GetByActionIdAsync(actionId, Context.ConnectionAborted).ConfigureAwait(false);
+        return entry?.Kind == ActionKind.OpenUrls ? entry.ExecutableOrCommand : throw new HubException("That website list no longer exists on the laptop.");
+    }
 
     public ValueTask<string[]> GetWakeAddressesAsync() => ValueTask.FromResult(Run(WakeOnLanInfo.GetMacAddresses));
 

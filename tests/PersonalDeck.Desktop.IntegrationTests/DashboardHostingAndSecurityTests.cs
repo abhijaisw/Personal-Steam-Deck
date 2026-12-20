@@ -75,6 +75,24 @@ public sealed class DashboardHostingAndSecurityTests : IClassFixture<DesktopHost
     }
 
     [Fact]
+    public async Task SaveAction_OpenUrls_AcceptsHttpLists_RejectsOtherTargets()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var dashboard = scope.ServiceProvider.GetRequiredService<DashboardService>();
+        static (DeckAction, AllowlistEntry) OpenUrls(string target)
+            => (new DeckAction("test.urls", "Work tabs", ActionKind.OpenUrls, "test.urls"),
+                new AllowlistEntry("test.urls", "Work tabs", ActionKind.OpenUrls, target));
+
+        var (action, entry) = OpenUrls("https://github.com https://mail.google.com");
+        Assert.True((await dashboard.SaveActionAsync(action, entry)).Success);
+
+        (action, entry) = OpenUrls("https://github.com file:///C:/Windows/System32/calc.exe");
+        var rejected = await dashboard.SaveActionAsync(action, entry);
+        Assert.False(rejected.Success);
+        Assert.Contains("file:///", rejected.ErrorMessage);
+    }
+
+    [Fact]
     public async Task EnableAction_PinsScriptHash_RefusesMissingFiles_AndReenablesOtherActions()
     {
         using var scope = _factory.Services.CreateScope();

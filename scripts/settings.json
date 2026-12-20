@@ -3,6 +3,5 @@
   "editor": "code",
   "apiUrl": "https://localhost:5001",
   "swaggerPath": "/swagger",
-  "dashboardUrl": "http://localhost:3000",
-  "chromeUrls": ["https://github.com", "https://mail.google.com", "https://www.youtube.com"]
+  "dashboardUrl": "http://localhost:3000"
 }

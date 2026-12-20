@@ -129,6 +129,9 @@ public sealed class DashboardService
         if (AllowlistValidator.ContainsUnsafeShellPattern(allowlistEntry.ExecutableOrCommand))
             return new ActionSaveResult(false, "Command contains forbidden shell metacharacters.");
 
+        if (action.Kind == ActionKind.OpenUrls && !UrlList.TryParse(allowlistEntry.ExecutableOrCommand, out _, out var urlError))
+            return new ActionSaveResult(false, urlError);
+
         if (action.Kind == ActionKind.RunAllowlistedScript)
         {
             var ext = Path.GetExtension(allowlistEntry.ExecutableOrCommand);

@@ -112,13 +112,18 @@ Monitor, Media and Deck buttons work without it.
   Your browser will warn about the self-signed certificate; that is expected for a local app.
 - **Edit buttons on the phone:** tap **Edit** on the Deck tab, then a button to change its
   label, action, icon and colour, or a **+** tile to add one.
-- **Use the example scripts:** the starter profiles (My Project, Web API, Git, Docker, Chrome) run the
+- **Use the example scripts:** the starter profiles (My Project, Web API, Git, Docker) run the
   scripts in [`scripts/`](scripts). Run `scripts\install-examples.ps1` (in the zip too) to copy
   them to `C:\PersonalDeck\Scripts\`, set your project folder and URLs in `settings.json` there,
   then press **Enable** next to each one on the dashboard's Actions page.
-- **Chrome:** list your sites under `chromeUrls` in that `settings.json`. **Open Tabs** opens them
-  all in a new Chrome window; **Tab 1-3**, **Prev/Next Tab**, **New/Close Tab** and **Reopen** send
-  Chrome's own shortcuts, so they act on whichever Chrome window is in front.
+- **Open a set of websites:** on the dashboard's Actions page, register an action of kind
+  **Open URLs** and list the sites, separated by spaces (up to 20). Pressing it opens them all as
+  tabs in a new Chrome window (or your default browser if Chrome is not installed). Make one per
+  set (work, personal, ...) and put each on a button. You can do the same on the phone: in the
+  button editor pick **Open websites (new list)**, or an existing list to change its sites. The
+  laptop still checks every URL, and website lists are the only actions a phone can create. The Chrome profile's **Open Tabs** is an
+  example; its **Tab 1-3**, **Prev/Next Tab**, **New/Close Tab** and **Reopen** buttons send
+  Chrome's own shortcuts, so they act on whichever window is in front.
 - **Run your own scripts:** put `.ps1`, `.cmd` or `.bat` files in `C:\PersonalDeck\Scripts\`
   and add them on the Actions page. Only scripts you allowlist can run, and **Enable** records
   the file's SHA-256 hash, so a script that changes afterwards will not run until you enable it

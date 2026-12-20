@@ -47,6 +47,12 @@ public sealed class CompanionClient(MultiHostSignalRManager connections)
     public Task DeleteButtonAsync(string profileId, string? folderId, string buttonId)
         => Session.InvokeHubAsync(nameof(IPersonalDeckHub.DeleteButtonAsync), [profileId, folderId, buttonId]);
 
+    public Task<string> SaveWebsitesAsync(string? actionId, string name, string urls)
+        => Session.InvokeHubAsync<string>(nameof(IPersonalDeckHub.SaveWebsitesAsync), [actionId, name, urls]);
+
+    public Task<string> GetWebsitesAsync(string actionId)
+        => Session.InvokeHubAsync<string>(nameof(IPersonalDeckHub.GetWebsitesAsync), [actionId]);
+
     /// <summary>Strips SignalR's "An unexpected error occurred invoking 'X' on the server. HubException: " prefix.</summary>
     public static string Describe(Exception ex)
     {

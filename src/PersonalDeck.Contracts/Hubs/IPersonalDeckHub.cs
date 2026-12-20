@@ -40,6 +40,11 @@ public interface IPersonalDeckHub
     ValueTask SaveButtonAsync(string profileId, string? folderId, ButtonDto button);
     ValueTask DeleteButtonAsync(string profileId, string? folderId, string buttonId);
 
+    // Website lists ("Open URLs" actions) are the one kind of action a phone may create or change.
+    // Returns the action id; a null actionId creates a new list.
+    ValueTask<string> SaveWebsitesAsync(string? actionId, string name, string urls);
+    ValueTask<string> GetWebsitesAsync(string actionId);
+
     // Wake-on-LAN: the laptop's network card addresses, so the phone can wake it later.
     ValueTask<string[]> GetWakeAddressesAsync();
 }

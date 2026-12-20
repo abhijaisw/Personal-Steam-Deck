@@ -2,6 +2,7 @@ using Microsoft.Maui.Controls.Shapes;
 using PersonalDeck.Application.Profiles;
 using PersonalDeck.Contracts.Profiles;
 using PersonalDeck.Core.Entities;
+using PersonalDeck.Core.Enums;
 using PersonalDeck.Core.ValueObjects;
 using PersonalDeck.Mobile.Services.Connectivity;
 using PersonalDeck.Mobile.ViewModels;
@@ -24,6 +25,8 @@ public sealed class ButtonEditorPage : ContentPage
 
     private readonly Entry _label;
     private readonly Picker _actionPicker;
+    private readonly Editor _urls;
+    private readonly VerticalStackLayout _websites;
     private readonly Label _status;
     private readonly Border _preview;
     private readonly FlexLayout _iconGrid = new() { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
@@ -51,11 +54,26 @@ public sealed class ButtonEditorPage : ContentPage
 
         _actionPicker = new Picker { Title = "What it does" };
         _actionPicker.Items.Add("Nothing (label only)");
+        _actionPicker.Items.Add("Open websites (new list)");
         foreach (var action in _actions)
             _actionPicker.Items.Add(action.DisplayName);
-        _actionPicker.SelectedIndex = Math.Max(0, IndexOfAction(_draft.ActionId) + 1);
-        _actionPicker.SelectedIndexChanged += (_, _) =>
+        _actionPicker.SelectedIndex = IndexOfAction(_draft.ActionId) is var at and >= 0 ? at + FirstActionItem : 0;
+
+        _urls = new Editor { Placeholder = "One website per line, e.g. https://github.com", AutoSize = EditorAutoSizeOption.TextChanges, Keyboard = Keyboard.Url, MinimumHeightRequest = 96 };
+        SemanticProperties.SetDescription(_urls, "Websites to open, one per line");
+        _websites = new VerticalStackLayout
         {
+            Spacing = 6,
+            Children =
+            {
+                _urls,
+                new Label { Text = "They open as tabs in a new Chrome window. Changing a list changes every button that uses it.", Style = Themed("Muted") }
+            }
+        };
+
+        _actionPicker.SelectedIndexChanged += async (_, _) =>
+        {
+            await ShowWebsitesAsync().ConfigureAwait(true);
             // A new, unlabelled button takes the action's name as a starting label.
             if (string.IsNullOrWhiteSpace(_label.Text) && SelectedAction is { } picked)
                 _label.Text = picked.DisplayName.Length <= ProfileEditor.MaxLabelLength ? picked.DisplayName : picked.DisplayName[..ProfileEditor.MaxLabelLength];
@@ -77,6 +95,7 @@ public sealed class ButtonEditorPage : ContentPage
         BuildIconGrid();
         BuildColourGrid();
         UpdatePreview();
+        _ = ShowWebsitesAsync(); // after _status exists: a failed load is reported there
 
         var save = new Button { Text = "Save", Command = new Command(async () => await SaveAsync().ConfigureAwait(true)) };
         var cancel = new Button { Text = "Cancel", Style = Themed("SecondaryButton"), Command = new Command(async () => await CloseAsync().ConfigureAwait(true)) };
@@ -86,6 +105,7 @@ public sealed class ButtonEditorPage : ContentPage
         {
             actions.Add(Section("ACTION"));
             actions.Add(_actionPicker);
+            actions.Add(_websites);
             if (_actions.Count == 0)
                 actions.Add(new Label { Text = "This laptop has no actions yet. Add some on the laptop's dashboard (Actions page).", Style = Themed("Muted") });
         }
@@ -140,7 +160,32 @@ public sealed class ButtonEditorPage : ContentPage
         };
     }
 
-    private DeckAction? SelectedAction => _actionPicker.SelectedIndex > 0 ? _actions[_actionPicker.SelectedIndex - 1] : null;
+    // Picker items: "Nothing", "Open websites (new list)", then the laptop's actions.
+    private const int NewWebsitesItem = 1;
+    private const int FirstActionItem = 2;
+
+    private DeckAction? SelectedAction => _actionPicker.SelectedIndex >= FirstActionItem ? _actions[_actionPicker.SelectedIndex - FirstActionItem] : null;
+
+    private bool EditsWebsites => _actionPicker.SelectedIndex == NewWebsitesItem || SelectedAction?.Kind == ActionKind.OpenUrls;
+
+    // Shows the URL box for a website list, filled with that list's sites from the laptop.
+    private async Task ShowWebsitesAsync()
+    {
+        _websites.IsVisible = EditsWebsites;
+        _urls.Text = string.Empty;
+        if (SelectedAction is not { Kind: ActionKind.OpenUrls } list)
+            return;
+        try
+        {
+            var urls = await _client.GetWebsitesAsync(list.ActionId).ConfigureAwait(true);
+            if (SelectedAction?.ActionId == list.ActionId)
+                _urls.Text = string.Join('\n', urls.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        }
+        catch (Exception ex)
+        {
+            ShowStatus(CompanionClient.Describe(ex));
+        }
+    }
 
     private int IndexOfAction(string? actionId)
     {
@@ -238,11 +283,23 @@ public sealed class ButtonEditorPage : ContentPage
             return;
         }
 
-        var button = Current(label) with
+        var plainButton = _draft.TargetFolderId is null && _draft.TargetProfileId is null;
+        var websites = plainButton && EditsWebsites;
+        if (websites && string.IsNullOrWhiteSpace(_urls.Text))
         {
-            ActionId = _draft.TargetFolderId is null && _draft.TargetProfileId is null ? SelectedAction?.ActionId : _draft.ActionId
-        };
-        await RunAsync(() => _client.SaveButtonAsync(_profile.ProfileId, _folderId, ProfileMapper.ToDto(button))).ConfigureAwait(true);
+            ShowStatus("Add at least one website.");
+            return;
+        }
+
+        var existingList = SelectedAction;
+        await RunAsync(async () =>
+        {
+            // A website list is saved first, so the button can point at it; a new list takes the button's label as its name.
+            var actionId = websites
+                ? await _client.SaveWebsitesAsync(existingList?.ActionId, existingList?.DisplayName ?? label, _urls.Text!).ConfigureAwait(true)
+                : plainButton ? existingList?.ActionId : _draft.ActionId;
+            await _client.SaveButtonAsync(_profile.ProfileId, _folderId, ProfileMapper.ToDto(Current(label) with { ActionId = actionId })).ConfigureAwait(true);
+        }).ConfigureAwait(true);
     }
 
     // The button as it looks in the editor right now.

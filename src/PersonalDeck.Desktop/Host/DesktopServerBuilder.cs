@@ -66,6 +66,7 @@ public static class DesktopServerBuilder
         builder.Services.AddSingleton<IActionExecutor, AppLaunchExecutor>();
         builder.Services.AddSingleton<IActionExecutor, AllowlistedScriptExecutor>();
         builder.Services.AddSingleton<IActionExecutor, MacroExecutor>();
+        builder.Services.AddSingleton<IActionExecutor, OpenUrlsExecutor>();
 
         builder.Services
             .AddAuthentication(DeviceAuthenticationHandler.SchemeName)

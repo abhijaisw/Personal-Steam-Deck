@@ -96,8 +96,9 @@ public sealed class DefaultProfileSeeder
             new("api.swagger", "API Swagger", ActionKind.RunAllowlistedScript, @"C:\PersonalDeck\Scripts\api-swagger.ps1", IsEnabled: false),
             new("api.dashboard", "API Dashboard", ActionKind.RunAllowlistedScript, @"C:\PersonalDeck\Scripts\api-dashboard.ps1", IsEnabled: false),
 
-            // 7. Chrome: open your tabs, then switch with Chrome's own shortcuts (Chrome must be the focused window)
-            new("chrome.open", "Open Chrome Tabs", ActionKind.RunAllowlistedScript, @"C:\PersonalDeck\Scripts\chrome-open.ps1", IsEnabled: false),
+            // 7. Chrome: open a set of URLs as tabs (edit the list on the dashboard's Actions page), then switch
+            //    with Chrome's own shortcuts (Chrome must be the focused window)
+            new("chrome.open", "Open Chrome Tabs", ActionKind.OpenUrls, "https://github.com https://mail.google.com https://www.youtube.com"),
             new("chrome.prev", "Previous Tab", ActionKind.KeyboardShortcut, "Ctrl+Shift+Tab"),
             new("chrome.next", "Next Tab", ActionKind.KeyboardShortcut, "Ctrl+Tab"),
             new("chrome.tab1", "Tab 1", ActionKind.KeyboardShortcut, "Ctrl+1"),

@@ -8,7 +8,8 @@ public enum ActionKind
     SystemControl = 3,
     MultiStepMacro = 4,
     NavigateFolder = 5,
-    SwitchProfile = 6
+    SwitchProfile = 6,
+    OpenUrls = 7
 }
 
 public enum SystemControlKind

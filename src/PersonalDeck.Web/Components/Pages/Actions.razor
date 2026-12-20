@@ -34,13 +34,14 @@
                 <option value="@ActionKind.KeyboardShortcut">Keyboard Shortcut</option>
                 <option value="@ActionKind.SystemControl">Windows System Control</option>
                 <option value="@ActionKind.LaunchApp">Approved Application</option>
+                <option value="@ActionKind.OpenUrls">Open URLs (tabs in a new Chrome window)</option>
                 <option value="@ActionKind.RunAllowlistedScript">Allowlisted Script (.ps1/.cmd/.bat)</option>
                 <option value="@ActionKind.MultiStepMacro">Bounded Multi-Step Macro</option>
             </select>
         </div>
         <div>
             <label class="pd-stat-label">Target / Shortcut / Command</label>
-            <input class="pd-input" @bind="_command" placeholder="Ctrl+Shift+M or C:\Path\app.exe" />
+            <input class="pd-input" @bind="_command" placeholder="@(_kind == ActionKind.OpenUrls ? "https://github.com https://mail.google.com" : @"Ctrl+Shift+M or C:\Path\app.exe")" />
         </div>
         @if (_kind == ActionKind.RunAllowlistedScript)
         {
